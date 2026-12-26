@@ -76,7 +76,7 @@ export default function AddProductToOrderModal({ orderId, onClose, onWarning }: 
                                     <div>
                                         <p className="font-semibold text-zinc-900 dark:text-white">{p.name}</p>
                                         <div className="flex items-center gap-3 mt-1 text-sm">
-                                            <span className="font-medium text-blue-600 dark:text-blue-400">${Number(p.price).toFixed(2)}</span>
+                                            <span className="font-medium text-blue-600 dark:text-blue-400">${Number(p.price).toLocaleString('es-AR', { maximumFractionDigits: 0 })}</span>
                                             {p.isStockTracked ? (
                                                 <span className={`px-2 py-0.5 rounded-md text-xs font-medium ${p.stock > 0 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
                                                     Stock: {p.stock}

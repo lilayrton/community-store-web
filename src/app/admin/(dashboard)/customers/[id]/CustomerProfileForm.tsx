@@ -12,12 +12,15 @@ import {
     Shield,
     ShoppingBag,
     Calendar,
-    ChevronRight
+    ChevronRight,
+    Eye,
+    EyeOff
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { updateCustomerAdmin } from "@/actions/update-customer-admin";
 import { toggleCustomerStatus } from "@/actions/toggle-customer-status";
+import AddressAutocomplete from "@/components/admin/AddressAutocomplete";
 
 interface CustomerProfileFormProps {
     customer: {
@@ -26,6 +29,10 @@ interface CustomerProfileFormProps {
         email: string | null;
         username: string | null;
         address: string | null;
+        formattedAddress?: string | null;
+        neighborhood?: string | null;
+        lat?: number | null;
+        lng?: number | null;
         phone: string | null;
         role: string;
         isActive: boolean;
@@ -48,6 +55,10 @@ export default function CustomerProfileForm({ customer, orders }: CustomerProfil
         // username removed from local state needed for form
         phone: customer.phone || "",
         address: customer.address || "",
+        formattedAddress: customer.formattedAddress || "",
+        neighborhood: customer.neighborhood || "",
+        lat: customer.lat ?? null,
+        lng: customer.lng ?? null,
         password: "",
         confirmPassword: "",
         assignedStore: customer.assignedStore || "alsina",
@@ -55,6 +66,7 @@ export default function CustomerProfileForm({ customer, orders }: CustomerProfil
     });
 
     const [isSaving, setIsSaving] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
     const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -109,8 +121,13 @@ export default function CustomerProfileForm({ customer, orders }: CustomerProfil
                 email: formData.email,
                 phone: formData.phone,
                 address: formData.address,
+                formattedAddress: formData.formattedAddress || null,
+                neighborhood: formData.neighborhood || null,
+                lat: formData.lat,
+                lng: formData.lng,
                 assignedStore: formData.assignedStore,
-                isActive: formData.isEnabled
+                isActive: formData.isEnabled,
+                password: formData.password || undefined
             });
 
             if (result.success) {
@@ -278,18 +295,29 @@ export default function CustomerProfileForm({ customer, orders }: CustomerProfil
                                     Ubicación
                                 </h2>
                                 <div className="space-y-2">
-                                    <label className="text-sm font-medium text-zinc-700 dark:text-zinc-300">Dirección</label>
-                                    <div className="relative">
-                                        <MapPin className="absolute left-3 top-2.5 w-5 h-5 text-zinc-400" />
-                                        <input
-                                            type="text"
-                                            name="address"
-                                            value={formData.address}
-                                            onChange={handleChange}
-                                            placeholder="Av. Calle 123"
-                                            className="w-full pl-10 pr-4 py-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-zinc-900 dark:text-zinc-100"
-                                        />
-                                    </div>
+                                    <label className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                                        Buscar y Normalizar Dirección (USIG)
+                                    </label>
+                                    <AddressAutocomplete
+                                        initialQuery={formData.formattedAddress || formData.address}
+                                        onSelect={(suggestion) => {
+                                            setFormData((prev) => ({
+                                                ...prev,
+                                                address: suggestion.formattedAddress,
+                                                formattedAddress: suggestion.formattedAddress,
+                                                neighborhood: suggestion.isCaba
+                                                    ? "CABA"
+                                                    : suggestion.partido || suggestion.locality,
+                                                lat: suggestion.lat,
+                                                lng: suggestion.lng,
+                                            }));
+                                        }}
+                                    />
+                                    {formData.lat !== null && formData.lng !== null && (
+                                        <p className="font-mono text-[11px] text-emerald-600 dark:text-emerald-400">
+                                            ✓ Ubicada en mapa ({formData.lat.toFixed(5)}, {formData.lng.toFixed(5)})
+                                        </p>
+                                    )}
                                 </div>
                             </div>
 
@@ -309,6 +337,8 @@ export default function CustomerProfileForm({ customer, orders }: CustomerProfil
                                         >
                                             <option value="alsina">Sucursal Alsina</option>
                                             <option value="malabia">Sucursal Malabia</option>
+                                            <option value="sinclair">Sinclair (revisar)</option>
+                                            <option value="pendiente">Pendiente de asignar</option>
                                         </select>
                                     </div>
                                     <p className="text-xs text-zinc-500">Determina la sucursal "home" del cliente.</p>
@@ -325,13 +355,21 @@ export default function CustomerProfileForm({ customer, orders }: CustomerProfil
                                         <div className="relative">
                                             <Lock className="absolute left-3 top-2.5 w-5 h-5 text-zinc-400" />
                                             <input
-                                                type="password"
+                                                type={showPassword ? "text" : "password"}
                                                 name="password"
                                                 value={formData.password}
                                                 onChange={handleChange}
-                                                placeholder="••••••••"
-                                                className="w-full pl-10 pr-4 py-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-zinc-900 dark:text-zinc-100"
+                                                placeholder="Dejar vacío para no cambiar"
+                                                className="w-full pl-10 pr-10 py-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-zinc-900 dark:text-zinc-100"
                                             />
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowPassword(prev => !prev)}
+                                                className="absolute right-3 top-2.5 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
+                                                title={showPassword ? "Ocultar contraseña" : "Ver contraseña"}
+                                            >
+                                                {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                                            </button>
                                         </div>
                                     </div>
                                 </div>
@@ -400,7 +438,7 @@ export default function CustomerProfileForm({ customer, orders }: CustomerProfil
                                                 </span>
                                             </td>
                                             <td className="px-6 py-4 text-right font-medium text-zinc-900 dark:text-white">
-                                                ${Number(order.total).toFixed(2)}
+                                                ${Number(order.total).toLocaleString('es-AR', { maximumFractionDigits: 0 })}
                                             </td>
                                             <td className="px-6 py-4 text-right">
                                                 <Link

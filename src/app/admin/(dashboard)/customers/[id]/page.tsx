@@ -2,8 +2,10 @@ import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import CustomerProfileForm from "./CustomerProfileForm";
 
-export default async function CustomerProfilePage({ params }: { params: { id: string } }) {
-    const { id } = params;
+export const dynamic = "force-dynamic";
+
+export default async function CustomerProfilePage({ params }: { params: Promise<{ id: string }> }) {
+    const { id } = await params;
 
     const customer = await prisma.user.findUnique({
         where: { id },

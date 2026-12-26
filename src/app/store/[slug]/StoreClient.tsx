@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useEffect, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { saveUserCart, clearUserCart } from "@/actions/cart";
 import {
     Plus,
     Minus,
@@ -32,28 +33,64 @@ type DeliveryMethod = "pickup" | "delivery";
 interface StoreClientProps {
     products: Product[];
     storeName: string;
+    activeCycleId: string;
+    isLoggedIn?: boolean;
+    initialCloudCart?: CartItem[];
+    initialDeliveryMethod?: DeliveryMethod;
 }
 
-export default function StoreClient({ products, storeName }: StoreClientProps) {
+export default function StoreClient({
+    products,
+    storeName,
+    activeCycleId,
+    isLoggedIn = false,
+    initialCloudCart = [],
+    initialDeliveryMethod,
+}: StoreClientProps) {
     const params = useParams();
     const router = useRouter();
     const slug = params.slug as string;
 
     const [cart, setCart] = useState<CartItem[]>([]);
-    const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod>("pickup");
+    const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod>(initialDeliveryMethod || "pickup");
     const [searchTerm, setSearchTerm] = useState("");
     const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
     const [isCartVisible, setIsCartVisible] = useState(false);
     const [isInitialized, setIsInitialized] = useState(false);
     const cartRef = useRef<HTMLDivElement>(null);
+    const skipFirstCloudSync = useRef(true);
 
-    // Cargar pedido guardado al iniciar
+    // Cargar pedido guardado al iniciar (prioriza carrito en la nube si está logueado; limpia si cambió de ciclo)
     useEffect(() => {
+        const savedCycleId = localStorage.getItem("checkout_cycle_id");
+        if (savedCycleId && savedCycleId !== activeCycleId) {
+            localStorage.removeItem("checkout_cart");
+            localStorage.removeItem("checkout_delivery");
+        }
+        localStorage.setItem("checkout_cycle_id", activeCycleId);
+
+        if (isLoggedIn && initialCloudCart.length > 0) {
+            setCart(initialCloudCart);
+            if (initialDeliveryMethod) {
+                setDeliveryMethod(initialDeliveryMethod);
+            }
+            localStorage.setItem("checkout_cart", JSON.stringify(initialCloudCart));
+            if (initialDeliveryMethod) {
+                localStorage.setItem("checkout_delivery", initialDeliveryMethod);
+            }
+            setIsInitialized(true);
+            return;
+        }
+
         const savedCart = localStorage.getItem("checkout_cart");
         const savedDelivery = localStorage.getItem("checkout_delivery");
         if (savedCart) {
             try {
-                setCart(JSON.parse(savedCart));
+                const parsed = JSON.parse(savedCart);
+                if (Array.isArray(parsed) && parsed.length > 0) {
+                    setCart(parsed);
+                    skipFirstCloudSync.current = false; // sync local cart up to cloud if logged in
+                }
             } catch (e) {
                 console.error("Error al cargar carrito", e);
             }
@@ -62,15 +99,32 @@ export default function StoreClient({ products, storeName }: StoreClientProps) {
             setDeliveryMethod(savedDelivery as DeliveryMethod);
         }
         setIsInitialized(true);
-    }, []);
+    }, [isLoggedIn, initialCloudCart, initialDeliveryMethod, activeCycleId]);
 
-    // Guardar pedido cada vez que cambia
+    // Guardar pedido cada vez que cambia (localStorage + nube con debounce)
     useEffect(() => {
-        if (isInitialized) {
-            localStorage.setItem("checkout_cart", JSON.stringify(cart));
-            localStorage.setItem("checkout_delivery", deliveryMethod);
+        if (!isInitialized) return;
+
+        localStorage.setItem("checkout_cart", JSON.stringify(cart));
+        localStorage.setItem("checkout_delivery", deliveryMethod);
+
+        if (!isLoggedIn) return;
+
+        if (skipFirstCloudSync.current) {
+            skipFirstCloudSync.current = false;
+            return;
         }
-    }, [cart, deliveryMethod, isInitialized]);
+
+        const timer = setTimeout(() => {
+            saveUserCart(
+                slug,
+                cart.map((item) => ({ productId: item.id, quantity: item.quantity })),
+                deliveryMethod
+            );
+        }, 500);
+
+        return () => clearTimeout(timer);
+    }, [cart, deliveryMethod, isInitialized, isLoggedIn, slug]);
 
     useEffect(() => {
         const observer = new IntersectionObserver(
@@ -133,7 +187,13 @@ export default function StoreClient({ products, storeName }: StoreClientProps) {
         });
     };
 
-    const clearCart = () => setCart([]);
+    const clearCart = () => {
+        setCart([]);
+        localStorage.removeItem("checkout_cart");
+        if (isLoggedIn) {
+            clearUserCart();
+        }
+    };
 
     const scrollToCart = () => {
         document.getElementById('cart-section')?.scrollIntoView({ behavior: 'smooth' });

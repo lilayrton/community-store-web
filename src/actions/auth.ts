@@ -32,8 +32,9 @@ export async function login(formData: FormData) {
             return { success: false, error: "Credenciales inválidas" };
         }
 
-        // 2. Verify password
-        const isValid = await bcrypt.compare(password, user.password);
+        // 2. Verify password (normalize PHP $2y$ bcrypt prefix to $2a$ for bcryptjs compatibility)
+        const normalizedHash = user.password.replace(/^\$2y\$/, "$2a$");
+        const isValid = await bcrypt.compare(password, normalizedHash);
 
         if (!isValid) {
             return { success: false, error: "Credenciales inválidas" };

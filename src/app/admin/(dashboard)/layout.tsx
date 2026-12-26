@@ -25,41 +25,52 @@ export default function AdminLayout({
         } else {
             document.body.style.overflow = 'unset';
         }
-        return () => { document.body.style.overflow = 'unset'; };
+        return () => {
+            document.body.style.overflow = 'unset';
+        };
     }, [sidebarOpen]);
 
     return (
-        <div className="flex min-h-screen flex-col md:flex-row bg-indigo-50/30 dark:bg-black">
-            
+        <div className="flex min-h-screen flex-col md:flex-row admin-bg-mesh">
             {/* Mobile Top Bar */}
-            <div className="md:hidden flex items-center justify-between p-4 bg-blue-700 dark:bg-zinc-900 text-white z-30 sticky top-0 shadow-md">
-                <div className="flex items-center gap-2 font-bold text-lg">
-                    <Store className="w-6 h-6" />
-                    <span>ComunitariasCaba</span>
+            <div className="sticky top-0 z-30 flex items-center justify-between border-b border-zinc-200/80 bg-white/85 px-4 py-3.5 backdrop-blur-xl md:hidden dark:border-white/[0.07] dark:bg-[#0b0d14]/85">
+                <div className="flex items-center gap-2.5">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 via-violet-500 to-blue-600 text-white shadow-md shadow-indigo-500/25">
+                        <Store className="h-4 w-4" />
+                    </div>
+                    <span className="font-display text-base font-bold tracking-tight text-zinc-900 dark:text-white">
+                        ComunitariasCaba
+                    </span>
                 </div>
-                <button 
+                <button
+                    type="button"
                     onClick={() => setSidebarOpen(!sidebarOpen)}
-                    className="p-2 -mr-2 rounded-lg hover:bg-black/10 transition-colors"
+                    aria-label="Abrir menú"
+                    className="rounded-lg border border-zinc-200/80 p-2 text-zinc-600 transition-colors hover:bg-zinc-100 dark:border-white/[0.08] dark:text-zinc-300 dark:hover:bg-white/[0.06]"
                 >
-                    {sidebarOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+                    {sidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
                 </button>
             </div>
 
             {/* Mobile Overlay */}
             {sidebarOpen && (
-                <div 
-                    className="fixed inset-0 bg-black/60 z-40 md:hidden backdrop-blur-sm"
+                <div
+                    className="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs transition-opacity md:hidden"
                     onClick={() => setSidebarOpen(false)}
                 />
             )}
 
             {/* Sidebar Wrapper */}
-            <div className={`fixed inset-y-0 left-0 z-50 transform transition-transform duration-300 ease-in-out md:relative md:translate-x-0 ${sidebarOpen ? 'translate-x-0 w-72' : '-translate-x-full'} md:w-auto h-screen shadow-2xl md:shadow-none`}>
+            <div
+                className={`fixed inset-y-0 left-0 z-50 h-screen transform transition-transform duration-300 ease-out md:sticky md:top-0 md:translate-x-0 ${
+                    sidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
+                }`}
+            >
                 <Sidebar />
             </div>
 
             {/* Main Content */}
-            <main className="flex-1 bg-zinc-50 dark:bg-black overflow-x-hidden pt-4 md:pt-0">
+            <main className="flex-1 overflow-x-hidden pt-2 md:pt-0">
                 {children}
             </main>
         </div>

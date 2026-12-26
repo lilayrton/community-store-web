@@ -3,65 +3,77 @@ import PageHeader from "@/components/admin/PageHeader";
 import Link from 'next/link';
 import OrdersFilter from "@/components/admin/OrdersFilter";
 import DeleteOrderButton from "@/components/admin/DeleteOrderButton";
-import { getCurrentCommunityRange, getPastCommunityRange } from "@/lib/community-cycle";
 
-interface OrdersPageProps {
-    searchParams: {
-        cycle?: string;
-        store?: string;
-    }
-}
+export const dynamic = "force-dynamic";
 
 export default async function OrdersPage({ searchParams }: { searchParams: Promise<{ cycle?: string, store?: string }> }) {
-    const { cycle = 'current', store = 'alsina' } = await searchParams;
-    // If filtering by 'all', store might be undefined in params but we default to specific logic below
+    const resolvedParams = await searchParams;
+    const { cycle = 'current' } = resolvedParams;
 
-    let dateFilter = {};
+    // Resolve manual cycles from database instead of fixed weekly Sunday dates
+    const [activeCycle, recentCycles] = await Promise.all([
+        prisma.communityCycle.findFirst({
+            where: { status: "OPEN" },
+            orderBy: { createdAt: "desc" }
+        }),
+        prisma.communityCycle.findMany({
+            orderBy: { createdAt: "desc" },
+            take: 2
+        })
+    ]);
+
+    const currentCycle = activeCycle ?? recentCycles[0] ?? null;
+    const pastCycle = recentCycles.find((c) => c.id !== currentCycle?.id) ?? null;
+
+    let cycleFilter: Record<string, unknown> = {};
 
     if (cycle === 'current') {
-        const range = getCurrentCommunityRange();
-        dateFilter = {
-            createdAt: {
-                gte: range.start,
-                lte: range.end
-            }
-        };
+        if (currentCycle) {
+            cycleFilter = {
+                OR: [
+                    { cycleId: currentCycle.id },
+                    {
+                        cycleId: null,
+                        createdAt: {
+                            gte: currentCycle.startDate,
+                            ...(currentCycle.endDate ? { lte: currentCycle.endDate } : {})
+                        }
+                    }
+                ]
+            };
+        } else {
+            cycleFilter = { id: "__no_cycle__" };
+        }
     } else if (cycle === 'past') {
-        const range = getPastCommunityRange();
-        dateFilter = {
-            createdAt: {
-                gte: range.start,
-                lt: range.end // Use 'lt' (less than) the start of current to be precise
-            }
-        };
+        if (pastCycle) {
+            cycleFilter = {
+                OR: [
+                    { cycleId: pastCycle.id },
+                    {
+                        cycleId: null,
+                        createdAt: {
+                            gte: pastCycle.startDate,
+                            ...(pastCycle.endDate ? { lte: pastCycle.endDate } : {})
+                        }
+                    }
+                ]
+            };
+        } else {
+            cycleFilter = { id: "__no_cycle__" };
+        }
     }
-    // if cycle === 'all', no date filter
+    // if cycle === 'all', no cycle filter
 
-    let storeFilter = {};
-    // Check explicit store update
-    const resolvedParams = await searchParams;
-
+    let storeFilter: Record<string, unknown> = {};
     if (resolvedParams.store) {
         storeFilter = {
             store: resolvedParams.store
         };
-    } else if (cycle !== 'all') {
-        // If we are in "current" or "past" default tabs, we force a default store filter if none is present?
-        // The UI defaults to 'Activa Alsina', so let's respect that URL.
-        // If URL has no store but cycle is current, it means user manually navigated or default. 
-        // But the Filter component manages the URL. 
-        // Let's rely on what's in the URL, but if the URL params are empty, effectively it shows "All" or "Default"?
-        // Best UX: If 'cycle' is set but 'store' is not, maybe show all stores for that cycle? 
-        // The requirement was specific: "Activa Alsina", "Activa Malabia".
-        // Let's strictly follow the URL params.
-        // However, for the initial load, we might want a default redirect or state? 
-        // For now, if no params, show ALL orders (safest fallback).
     }
-
 
     // Construct Where Clause
     const where = {
-        ...dateFilter,
+        ...cycleFilter,
         ...storeFilter
     };
 
@@ -133,7 +145,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                                         </div>
                                     </td>
                                     <td className="px-6 py-4 font-medium">
-                                        ${order.total.toNumber().toLocaleString()}
+                                        ${order.total.toNumber().toLocaleString('es-AR', { maximumFractionDigits: 0 })}
                                     </td>
                                     <td className="px-6 py-4">
                                         <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium 

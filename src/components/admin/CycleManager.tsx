@@ -1,8 +1,25 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { openCycle, closeCycle, reopenCycle } from "@/actions/admin/cycle-actions";
-import { Calendar, Play, Square, Loader2, AlertCircle, RotateCcw } from "lucide-react";
+import Link from "next/link";
+import {
+    openCycle,
+    closeCycle,
+    reopenCycle,
+    getCatalogReadySummary,
+} from "@/actions/admin/cycle-actions";
+import {
+    Calendar,
+    Play,
+    Square,
+    Loader2,
+    AlertCircle,
+    RotateCcw,
+    Sparkles,
+    PackageCheck,
+    ArrowRight,
+    X,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 
 interface CycleManagerProps {
@@ -13,9 +30,26 @@ interface CycleManagerProps {
 export default function CycleManager({ activeCycle, latestClosedCycle }: CycleManagerProps) {
     const [isPending, startTransition] = useTransition();
     const [error, setError] = useState<string | null>(null);
-    const [isCreating, setIsCreating] = useState(false);
+    const [isOpenModal, setIsOpenModal] = useState(false);
+    const [loadingSummary, setLoadingSummary] = useState(false);
+    const [catalogSummary, setCatalogSummary] = useState<{
+        activeProductsCount: number;
+        lastUpdatedAt: string | null;
+    } | null>(null);
     const [newCycleName, setNewCycleName] = useState("");
     const router = useRouter();
+
+    const handleStartNewCycleFlow = async () => {
+        setError(null);
+        setIsOpenModal(true);
+        setLoadingSummary(true);
+        try {
+            const summary = await getCatalogReadySummary();
+            setCatalogSummary(summary);
+        } finally {
+            setLoadingSummary(false);
+        }
+    };
 
     const handleOpen = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -25,7 +59,7 @@ export default function CycleManager({ activeCycle, latestClosedCycle }: CycleMa
         startTransition(async () => {
             const result = await openCycle(newCycleName.trim());
             if (result.success) {
-                setIsCreating(false);
+                setIsOpenModal(false);
                 setNewCycleName("");
                 router.refresh();
             } else {
@@ -36,7 +70,12 @@ export default function CycleManager({ activeCycle, latestClosedCycle }: CycleMa
 
     const handleClose = async () => {
         if (!activeCycle) return;
-        if (!confirm(`¿Estás seguro de cerrar la comunitaria "${activeCycle.name}"? Los clientes ya no podrán hacer pedidos.`)) return;
+        if (
+            !confirm(
+                `¿Estás seguro de cerrar la comunitaria "${activeCycle.name}"? Los clientes ya no podrán hacer pedidos y se guardará el snapshot histórico del ciclo.`
+            )
+        )
+            return;
 
         setError(null);
         startTransition(async () => {
@@ -65,90 +104,76 @@ export default function CycleManager({ activeCycle, latestClosedCycle }: CycleMa
     };
 
     return (
-        <div className="bg-white dark:bg-zinc-900 rounded-lg shadow-sm border border-zinc-200 dark:border-zinc-800 p-6 mb-8">
-            <div className="flex items-center gap-3 mb-4 text-zinc-900 dark:text-white font-semibold text-lg">
-                <Calendar className="w-6 h-6 text-blue-500" />
-                <h2>Estado de la Comunitaria</h2>
-            </div>
-
-            {error && (
-                <div className="mb-4 p-3 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 rounded-lg flex items-center gap-2 text-sm border border-red-100 dark:border-red-900/50">
-                    <AlertCircle className="w-4 h-4" />
-                    {error}
-                </div>
-            )}
-
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                    {activeCycle ? (
+        <>
+            <div className="premium-card animate-fade-up rounded-2xl p-6 mb-6">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div className="flex items-start gap-4">
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-600 ring-1 ring-inset ring-indigo-500/20 dark:bg-indigo-500/15 dark:text-indigo-400">
+                            <Calendar className="w-5 h-5" />
+                        </div>
                         <div>
-                            <div className="flex items-center gap-2 mb-1">
-                                <div className="w-2.5 h-2.5 rounded-full bg-green-500 animate-pulse"></div>
-                                <span className="font-medium text-green-700 dark:text-green-400">Abierta: {activeCycle.name}</span>
+                            <div className="flex flex-wrap items-center gap-2.5">
+                                <h2 className="font-display text-lg font-semibold text-zinc-900 dark:text-white">
+                                    Estado de la Comunitaria
+                                </h2>
+                                {activeCycle ? (
+                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-500/25 dark:text-emerald-400">
+                                        <span className="relative flex h-2 w-2">
+                                            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                                            <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+                                        </span>
+                                        Abierta · {activeCycle.name}
+                                    </span>
+                                ) : (
+                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-red-500/10 px-2.5 py-0.5 text-xs font-semibold text-red-700 ring-1 ring-inset ring-red-500/25 dark:text-red-400">
+                                        <span className="h-2 w-2 rounded-full bg-red-500" />
+                                        Cerrada
+                                    </span>
+                                )}
                             </div>
-                            <p className="text-sm text-zinc-500 dark:text-zinc-400">
-                                Iniciada el {new Date(activeCycle.startDate).toLocaleDateString('es-AR')} a las {new Date(activeCycle.startDate).toLocaleTimeString('es-AR', {hour: '2-digit', minute: '2-digit'})}
+                            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+                                {activeCycle ? (
+                                    <>
+                                        Iniciada el{" "}
+                                        <span className="font-mono text-xs text-zinc-700 dark:text-zinc-300">
+                                            {new Date(activeCycle.startDate).toLocaleDateString("es-AR")}
+                                        </span>{" "}
+                                        a las{" "}
+                                        <span className="font-mono text-xs text-zinc-700 dark:text-zinc-300">
+                                            {new Date(activeCycle.startDate).toLocaleTimeString("es-AR", {
+                                                hour: "2-digit",
+                                                minute: "2-digit",
+                                            })}
+                                        </span>
+                                    </>
+                                ) : (
+                                    "No hay ninguna comunitaria activa. Armá tu catálogo y abrí un nuevo ciclo cuando estés listo."
+                                )}
                             </p>
                         </div>
-                    ) : (
-                        <div>
-                            <div className="flex items-center gap-2 mb-1">
-                                <div className="w-2.5 h-2.5 rounded-full bg-red-500"></div>
-                                <span className="font-medium text-red-700 dark:text-red-400">Cerrada</span>
-                            </div>
-                            <p className="text-sm text-zinc-500 dark:text-zinc-400">
-                                No hay ninguna comunitaria activa. Los clientes no pueden realizar pedidos.
-                            </p>
-                        </div>
-                    )}
-                </div>
+                    </div>
 
-                <div className="flex items-center gap-3">
-                    {activeCycle ? (
-                        <button
-                            onClick={handleClose}
-                            disabled={isPending}
-                            className="flex items-center gap-2 px-4 py-2 bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-900/20 dark:text-red-400 dark:hover:bg-red-900/40 rounded-lg font-medium transition-colors disabled:opacity-50"
-                        >
-                            {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Square className="w-4 h-4" fill="currentColor" />}
-                            Cerrar Comunitaria
-                        </button>
-                    ) : (
-                        isCreating ? (
-                            <form onSubmit={handleOpen} className="flex items-center gap-2">
-                                <input
-                                    type="text"
-                                    value={newCycleName}
-                                    onChange={(e) => setNewCycleName(e.target.value)}
-                                    placeholder="Ej: Comunitaria Mayo"
-                                    className="px-3 py-2 bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-sm text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                    autoFocus
-                                    disabled={isPending}
-                                />
-                                <button
-                                    type="submit"
-                                    disabled={isPending || !newCycleName.trim()}
-                                    className="px-4 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors disabled:opacity-50 flex items-center gap-2"
-                                >
-                                    {isPending && <Loader2 className="w-4 h-4 animate-spin" />}
-                                    Abrir
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setIsCreating(false)}
-                                    disabled={isPending}
-                                    className="px-3 py-2 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
-                                >
-                                    Cancelar
-                                </button>
-                            </form>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                        {activeCycle ? (
+                            <button
+                                onClick={handleClose}
+                                disabled={isPending}
+                                className="inline-flex items-center gap-2 rounded-xl border border-red-200/80 bg-red-50 px-4 py-2 text-sm font-semibold text-red-600 transition-all duration-200 hover:-translate-y-0.5 hover:bg-red-100 active:scale-[0.98] disabled:opacity-50 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-500/20"
+                            >
+                                {isPending ? (
+                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                ) : (
+                                    <Square className="w-3.5 h-3.5" fill="currentColor" />
+                                )}
+                                Cerrar Comunitaria
+                            </button>
                         ) : (
-                            <div className="flex gap-2">
+                            <>
                                 {latestClosedCycle && (
                                     <button
                                         onClick={handleReopen}
                                         disabled={isPending}
-                                        className="flex items-center gap-2 px-4 py-2 bg-amber-50 text-amber-700 hover:bg-amber-100 dark:bg-amber-900/20 dark:text-amber-400 dark:hover:bg-amber-900/40 rounded-lg font-medium transition-colors disabled:opacity-50"
+                                        className="inline-flex items-center gap-2 rounded-xl border border-amber-200/80 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-700 transition-all duration-200 hover:-translate-y-0.5 hover:bg-amber-100 active:scale-[0.98] disabled:opacity-50 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-400 dark:hover:bg-amber-500/20"
                                         title={`Reabrir ${latestClosedCycle.name}`}
                                     >
                                         <RotateCcw className="w-4 h-4" />
@@ -156,17 +181,144 @@ export default function CycleManager({ activeCycle, latestClosedCycle }: CycleMa
                                     </button>
                                 )}
                                 <button
-                                    onClick={() => setIsCreating(true)}
-                                    className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 rounded-lg font-medium transition-colors"
+                                    onClick={handleStartNewCycleFlow}
+                                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-indigo-500/25 transition-all duration-200 hover:-translate-y-0.5 hover:from-indigo-500 hover:to-violet-500 active:scale-[0.98]"
                                 >
-                                    <Play className="w-4 h-4" fill="currentColor" />
+                                    <Play className="w-3.5 h-3.5" fill="currentColor" />
                                     Nueva Comunitaria
                                 </button>
-                            </div>
-                        )
-                    )}
+                            </>
+                        )}
+                    </div>
                 </div>
+
+                {error && (
+                    <div className="mt-4 flex items-center gap-2 rounded-xl border border-red-200/70 bg-red-50 p-3 text-sm text-red-600 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-400">
+                        <AlertCircle className="w-4 h-4 shrink-0" />
+                        {error}
+                    </div>
+                )}
             </div>
-        </div>
+
+            {/* Guided Open-Cycle Confirmation Modal */}
+            {isOpenModal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+                    <div className="animate-fade-up w-full max-w-lg rounded-2xl border border-zinc-200/80 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-[#11131d]">
+                        <div className="flex items-start justify-between gap-4 border-b border-zinc-200/70 pb-4 dark:border-white/[0.06]">
+                            <div>
+                                <h3 className="font-display text-xl font-bold text-zinc-900 dark:text-white">
+                                    Abrir Nueva Comunitaria
+                                </h3>
+                                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                                    Verificá el catálogo antes de habilitar los pedidos
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setIsOpenModal(false)}
+                                className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-white/[0.06] dark:hover:text-white"
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
+
+                        <div className="mt-5 space-y-5">
+                            {/* Step 1: Current Catalog Verification */}
+                            <div className="rounded-xl border border-indigo-200/70 bg-indigo-50/70 p-4 dark:border-indigo-500/20 dark:bg-indigo-500/10">
+                                <div className="flex items-start gap-3">
+                                    <PackageCheck className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
+                                    <div className="flex-1 min-w-0">
+                                        <p className="text-xs font-mono uppercase tracking-wider text-indigo-600 dark:text-indigo-400 font-semibold">
+                                            Catálogo cargado actualmente
+                                        </p>
+                                        {loadingSummary ? (
+                                            <p className="text-sm text-zinc-500 mt-1 flex items-center gap-2">
+                                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                                Revisando productos activos...
+                                            </p>
+                                        ) : catalogSummary && catalogSummary.activeProductsCount > 0 ? (
+                                            <>
+                                                <p className="text-sm font-bold text-zinc-900 dark:text-white mt-1">
+                                                    {catalogSummary.activeProductsCount.toLocaleString("es-AR")} productos activos
+                                                </p>
+                                                {catalogSummary.lastUpdatedAt && (
+                                                    <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                                                        Última modificación:{" "}
+                                                        <span className="font-mono">
+                                                            {new Date(catalogSummary.lastUpdatedAt).toLocaleDateString("es-AR")}{" "}
+                                                            {new Date(catalogSummary.lastUpdatedAt).toLocaleTimeString("es-AR", {
+                                                                hour: "2-digit",
+                                                                minute: "2-digit",
+                                                            })}
+                                                        </span>
+                                                    </p>
+                                                )}
+                                            </>
+                                        ) : (
+                                            <p className="text-sm font-semibold text-amber-700 dark:text-amber-300 mt-1">
+                                                No hay productos activos en el catálogo. Tenés que armarlo primero.
+                                            </p>
+                                        )}
+                                    </div>
+                                </div>
+
+                                <Link
+                                    href="/admin/products/setup"
+                                    onClick={() => setIsOpenModal(false)}
+                                    className="mt-3.5 flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-indigo-700 shadow-xs ring-1 ring-inset ring-indigo-200 transition-colors hover:bg-indigo-50 dark:bg-indigo-500/20 dark:text-indigo-200 dark:ring-indigo-400/30 dark:hover:bg-indigo-500/30"
+                                >
+                                    <Sparkles className="w-3.5 h-3.5" />
+                                    Ir al Editor de Catálogo primero (recomendado)
+                                    <ArrowRight className="w-3.5 h-3.5" />
+                                </Link>
+                            </div>
+
+                            {/* Step 2: Open with current catalog */}
+                            <form onSubmit={handleOpen} className="space-y-3 border-t border-zinc-200/70 pt-4 dark:border-white/[0.06]">
+                                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                                    ¿Ya revisaste el catálogo? Poné un nombre y abrí la comunitaria:
+                                </label>
+                                <input
+                                    type="text"
+                                    value={newCycleName}
+                                    onChange={(e) => setNewCycleName(e.target.value)}
+                                    placeholder="Ej: Comunitaria Enero #1"
+                                    className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-zinc-900 outline-none transition-all focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-white/10 dark:bg-white/[0.04] dark:text-white"
+                                    disabled={isPending || (catalogSummary?.activeProductsCount ?? 0) === 0}
+                                />
+
+                                <div className="flex items-center justify-end gap-2 pt-1">
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsOpenModal(false)}
+                                        disabled={isPending}
+                                        className="rounded-xl px-4 py-2 text-sm font-medium text-zinc-500 hover:bg-zinc-100 dark:hover:bg-white/[0.06]"
+                                    >
+                                        Cancelar
+                                    </button>
+                                    <button
+                                        type="submit"
+                                        disabled={
+                                            isPending ||
+                                            !newCycleName.trim() ||
+                                            loadingSummary ||
+                                            (catalogSummary?.activeProductsCount ?? 0) === 0
+                                        }
+                                        className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-2 text-sm font-semibold text-white shadow-md shadow-indigo-500/25 transition-all hover:from-indigo-500 hover:to-violet-500 disabled:opacity-40"
+                                    >
+                                        {isPending ? (
+                                            <Loader2 className="w-4 h-4 animate-spin" />
+                                        ) : (
+                                            <Play className="w-3.5 h-3.5" fill="currentColor" />
+                                        )}
+                                        Abrir con catálogo actual
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </>
     );
 }

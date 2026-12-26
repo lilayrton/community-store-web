@@ -1,23 +1,55 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { History, CalendarDays, FilePlus, ChevronRight, Loader2, PackageOpen, Save } from "lucide-react";
-import { getProductsFromCycle, publishCatalog, getRecentCycles, getQuinteroProducts, getComu3Products, clearCatalogDraft, getActiveCatalogProducts, CatalogProduct } from "@/actions/admin/catalog-actions";
+import { useState, useEffect, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import {
+    History,
+    FilePlus,
+    ChevronRight,
+    Loader2,
+    PackageOpen,
+    Sparkles,
+    FileSpreadsheet,
+    ArrowRight,
+    Layers,
+    CheckCircle2,
+    Play,
+} from "lucide-react";
+import PageHeader from "@/components/admin/PageHeader";
+import {
+    getProductsFromCycle,
+    publishCatalog,
+    getRecentCycles,
+    getQuinteroProducts,
+    getComu3Products,
+    clearCatalogDraft,
+    getActiveCatalogProducts,
+    CatalogProduct,
+} from "@/actions/admin/catalog-actions";
+import { getActiveCycle, openCycle } from "@/actions/admin/cycle-actions";
 import CatalogEditor from "@/components/admin/CatalogEditor";
 
 type Step = "source" | "editor" | "summary";
 type SourceType = number | "blank" | "quintero" | "comu3" | "active";
 
 export default function ProductSetupPage() {
+    const router = useRouter();
     const [step, setStep] = useState<Step>("source");
     const [products, setProducts] = useState<CatalogProduct[]>([]);
     const [loading, setLoading] = useState(false);
+    const [loadingSource, setLoadingSource] = useState<SourceType | null>(null);
     const [isPublishing, setIsPublishing] = useState(false);
     const [recentCycles, setRecentCycles] = useState<any[]>([]);
     const [loadingCycles, setLoadingCycles] = useState(true);
 
+    // Post-publish modal to immediately open a new community cycle if closed
+    const [postPublishInfo, setPostPublishInfo] = useState<{ count: number } | null>(null);
+    const [newCycleName, setNewCycleName] = useState("");
+    const [isOpeningCycle, startOpeningCycle] = useTransition();
+    const [openCycleError, setOpenCycleError] = useState<string | null>(null);
+
     useEffect(() => {
-        getRecentCycles().then(data => {
+        getRecentCycles().then((data) => {
             setRecentCycles(data);
             setLoadingCycles(false);
         });
@@ -25,6 +57,7 @@ export default function ProductSetupPage() {
 
     const handleSourceSelect = async (source: SourceType) => {
         setLoading(true);
+        setLoadingSource(source);
         try {
             let fetchedProducts: CatalogProduct[] = [];
             if (source === "blank") {
@@ -45,22 +78,38 @@ export default function ProductSetupPage() {
             console.error(error);
         } finally {
             setLoading(false);
+            setLoadingSource(null);
         }
     };
 
     const handlePublish = async (finalProducts: CatalogProduct[]) => {
-        if (!confirm("¿Seguro que querés guardar este catálogo? Estos serán los productos disponibles cuando abras una comunitaria.")) return;
+        if (
+            !confirm(
+                "¿Seguro que querés guardar este catálogo? Estos serán los productos disponibles cuando abras una comunitaria."
+            )
+        )
+            return;
 
         setIsPublishing(true);
         try {
             const result = await publishCatalog(finalProducts);
-            if (result.success) {
+            if (result.success && "count" in result) {
                 localStorage.removeItem("catalog-editor-draft");
                 clearCatalogDraft();
-                alert(`¡Catálogo actualizado con ${result.count} productos activos! Recordá abrir una Comunitaria desde el Dashboard para empezar a vender.`);
-                setStep("source");
-                // Refresh cycles
+                const activeCycle = await getActiveCycle();
                 getRecentCycles().then(setRecentCycles);
+
+                if (activeCycle) {
+                    alert(
+                        `¡Catálogo actualizado con ${result.count} productos activos en la comunitaria "${activeCycle.name}"!`
+                    );
+                    setStep("source");
+                } else {
+                    // Community is currently closed -> offer to open it right away!
+                    setPostPublishInfo({ count: result.count });
+                    setNewCycleName("");
+                    setOpenCycleError(null);
+                }
             } else {
                 alert("Hubo un error al guardar. Revisá la consola.");
             }
@@ -72,128 +121,224 @@ export default function ProductSetupPage() {
         }
     };
 
+    const handleOpenCycleNow = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!newCycleName.trim()) return;
+        setOpenCycleError(null);
+
+        startOpeningCycle(async () => {
+            const res = await openCycle(newCycleName.trim());
+            if (res.success) {
+                setPostPublishInfo(null);
+                router.push("/admin");
+                router.refresh();
+            } else {
+                setOpenCycleError(res.error || "No se pudo abrir la comunitaria.");
+            }
+        });
+    };
+
     return (
-        <div className="p-8 max-w-7xl mx-auto">
+        <div className="p-4 md:p-8 max-w-7xl mx-auto">
             {step === "source" && (
-                <div className="mb-8">
-                    <h1 className="text-3xl font-bold text-zinc-900 dark:text-zinc-50">Editor de Catálogo</h1>
-                    <p className="text-zinc-500 dark:text-zinc-400 mt-1">
-                        Paso 1: Usar una plantilla (catálogo anterior) o empezar de cero.
-                    </p>
-                </div>
-            )}
+                <>
+                    <PageHeader
+                        title="Editor de Catálogo"
+                        subtitle="Elegí desde qué base querés armar o actualizar los productos de la próxima comunitaria"
+                    />
 
-            {step === "source" && (
-                <div className="space-y-8">
-                    {/* Historical Cycles */}
-                    <div>
-                        <h2 className="text-lg font-semibold text-zinc-800 dark:text-zinc-200 mb-4 flex items-center gap-2">
-                            <History size={18} />
-                            Plantillas Recientes
-                        </h2>
-
-                        {loadingCycles ? (
-                            <div className="text-sm text-zinc-400 animate-pulse">Cargando historial...</div>
-                        ) : recentCycles.length === 0 ? (
-                            <div className="p-6 bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl text-center text-zinc-500 mb-6">
-                                <p>No hay catálogos anteriores guardados.</p>
-                                <p className="text-sm mt-1">Guardá tu primer catálogo para crear una plantilla.</p>
-                            </div>
-                        ) : (
-                            <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-                                {recentCycles.map((cycle, index) => (
-                                    <button
-                                        key={cycle.id}
-                                        onClick={() => handleSourceSelect(index + 1)} // 1 = latest
-                                        disabled={loading}
-                                        className="p-4 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl text-left hover:border-blue-400 hover:shadow-md transition-all group relative"
-                                    >
-                                        <div className="text-xs font-bold text-zinc-400 mb-2">
-                                            {new Date(cycle.createdAt).toLocaleDateString()}
-                                        </div>
-                                        <div className="text-lg font-bold text-zinc-900 dark:text-zinc-50 mb-1 truncate">
-                                            {cycle.name}
-                                        </div>
-                                        <div className="text-blue-500 text-xs flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                            Usar Plantilla <ChevronRight size={12} />
-                                        </div>
-                                    </button>
-                                ))}
-                            </div>
-                        )}
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        {/* Option: Blank Canvas */}
+                    <div className="space-y-8">
+                        {/* Featured Hero Card: Edit Current Active Catalog */}
                         <button
-                            onClick={() => handleSourceSelect("blank")}
-                            disabled={loading}
-                            className="p-6 bg-emerald-50 dark:bg-emerald-900/10 border border-emerald-200 dark:border-emerald-800/30 rounded-2xl text-left hover:shadow-md transition-all flex items-center gap-4 group"
-                        >
-                            <div className="w-10 h-10 bg-emerald-100 dark:bg-emerald-900/30 rounded-lg flex items-center justify-center text-emerald-600 dark:text-emerald-400">
-                                <FilePlus size={20} />
-                            </div>
-                            <div>
-                                <h3 className="font-bold text-zinc-900 dark:text-zinc-50">Lienzo en Blanco</h3>
-                                <p className="text-zinc-500 dark:text-zinc-400 text-sm">Empezar desde cero</p>
-                            </div>
-                        </button>
-
-                        {/* Option: Import Quintero */}
-                        <button
-                            onClick={() => handleSourceSelect("quintero")}
-                            disabled={loading}
-                            className="p-6 bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200 dark:border-zinc-800 rounded-2xl text-left hover:shadow-md transition-all flex items-center gap-4 group"
-                        >
-                            <div className="w-10 h-10 bg-zinc-200 dark:bg-zinc-700 rounded-lg flex items-center justify-center text-zinc-600 dark:text-zinc-400">
-                                <PackageOpen size={20} />
-                            </div>
-                            <div>
-                                <h3 className="font-bold text-zinc-900 dark:text-zinc-50">Importar Quintero</h3>
-                                <p className="text-zinc-500 dark:text-zinc-400 text-sm">Cargar todos los productos de stock controlado</p>
-                            </div>
-                        </button>
-
-                        {/* Option: Import Comu 3 */}
-                        <button
-                            onClick={() => handleSourceSelect("comu3")}
-                            disabled={loading}
-                            className="p-6 bg-blue-50 dark:bg-blue-900/10 border border-blue-200 dark:border-blue-800/30 rounded-2xl text-left hover:shadow-md transition-all flex items-center gap-4 group"
-                        >
-                            <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center text-blue-600 dark:text-blue-400">
-                                <FilePlus size={20} />
-                            </div>
-                            <div>
-                                <h3 className="font-bold text-zinc-900 dark:text-zinc-50">Importar comu -3.csv</h3>
-                                <p className="text-zinc-500 dark:text-zinc-400 text-sm">Cargar productos de la nueva lista externa</p>
-                            </div>
-                        </button>
-
-                        {/* Option: Edit Current Catalog (Gold Aesthetic) */}
-                        <button
+                            type="button"
                             onClick={() => handleSourceSelect("active")}
                             disabled={loading}
-                            className="p-6 bg-amber-50 dark:bg-amber-900/10 border border-amber-200 dark:border-amber-800/30 rounded-2xl text-left hover:shadow-md transition-all flex items-center gap-4 group md:col-span-2"
+                            className="animate-fade-up group relative w-full overflow-hidden rounded-2xl border border-indigo-500/30 bg-gradient-to-br from-indigo-600 via-violet-600 to-indigo-700 p-6 md:p-7 text-left text-white shadow-xl shadow-indigo-500/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-indigo-500/30 disabled:opacity-60"
                         >
-                            <div className="w-10 h-10 bg-amber-100 dark:bg-amber-900/30 rounded-lg flex items-center justify-center text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-800/50">
-                                <Save size={20} />
-                            </div>
-                            <div>
-                                <h3 className="font-bold text-amber-900 dark:text-amber-50 flex items-center gap-2">
-                                    Editar Catálogo Actual
-                                    <span className="px-2 py-0.5 bg-amber-200 dark:bg-amber-800/50 text-[10px] uppercase tracking-wider rounded-full">Activo</span>
-                                </h3>
-                                <p className="text-amber-700/70 dark:text-amber-400/70 text-sm">Modificar los productos que están subidos actualmente</p>
+                            <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-white/15 blur-3xl transition-transform duration-500 group-hover:scale-125" />
+                            <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                                <div className="flex items-start gap-4">
+                                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15 backdrop-blur-md ring-1 ring-inset ring-white/25">
+                                        {loadingSource === "active" ? (
+                                            <Loader2 className="w-6 h-6 animate-spin" />
+                                        ) : (
+                                            <Sparkles className="w-6 h-6" />
+                                        )}
+                                    </div>
+                                    <div>
+                                        <div className="flex flex-wrap items-center gap-2.5">
+                                            <h2 className="font-display text-xl md:text-2xl font-bold tracking-tight">
+                                                Editar Catálogo Actual
+                                            </h2>
+                                            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider backdrop-blur-md">
+                                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-300 animate-pulse" />
+                                                Activo en tienda
+                                            </span>
+                                        </div>
+                                        <p className="mt-1 text-sm text-indigo-100/90">
+                                            Abrí los productos publicados actualmente para ajustar precios, orden o agregar novedades sin empezar de cero.
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div className="inline-flex items-center gap-2 self-start md:self-center rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-indigo-700 shadow-md transition-transform duration-200 group-hover:translate-x-0.5">
+                                    <span>Abrir editor</span>
+                                    <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                                </div>
                             </div>
                         </button>
-                    </div>
 
-                    {loading && (
-                        <div className="text-center text-zinc-400 animate-pulse py-8">
-                            Buscando productos en el historial...
-                        </div>
-                    )}
-                </div>
+                        {/* Historical Cycles */}
+                        <section className="animate-fade-up stagger-1 space-y-4">
+                            <div className="flex items-center justify-between">
+                                <h2 className="font-display text-lg font-bold text-zinc-900 dark:text-white flex items-center gap-2">
+                                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+                                        <History size={15} />
+                                    </span>
+                                    Plantillas de Ciclos Recientes
+                                </h2>
+                                <span className="font-mono text-[11px] text-zinc-400">
+                                    {recentCycles.length} disponibles
+                                </span>
+                            </div>
+
+                            {loadingCycles ? (
+                                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                                    {Array.from({ length: 4 }).map((_, i) => (
+                                        <div
+                                            key={i}
+                                            className="h-28 rounded-2xl bg-zinc-200/60 dark:bg-white/[0.04] animate-pulse"
+                                        />
+                                    ))}
+                                </div>
+                            ) : recentCycles.length === 0 ? (
+                                <div className="premium-card rounded-2xl p-8 text-center">
+                                    <Layers className="w-8 h-8 text-zinc-400 mx-auto mb-2 opacity-60" />
+                                    <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                                        Todavía no hay ciclos anteriores guardados.
+                                    </p>
+                                    <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+                                        Cuando guardes y cierres ciclos, van a aparecer acá como plantillas reutilizables.
+                                    </p>
+                                </div>
+                            ) : (
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                                    {recentCycles.map((cycle, index) => (
+                                        <button
+                                            key={cycle.id}
+                                            type="button"
+                                            onClick={() => handleSourceSelect(index + 1)}
+                                            disabled={loading}
+                                            className="premium-card group rounded-2xl p-5 text-left flex flex-col justify-between disabled:opacity-50"
+                                        >
+                                            <div>
+                                                <div className="flex items-center justify-between gap-2 mb-2">
+                                                    <span className="font-mono text-[11px] text-zinc-400">
+                                                        {new Date(cycle.createdAt).toLocaleDateString("es-AR")}
+                                                    </span>
+                                                    {loadingSource === index + 1 && (
+                                                        <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-500" />
+                                                    )}
+                                                </div>
+                                                <div className="font-display text-base font-bold text-zinc-900 dark:text-white truncate">
+                                                    {cycle.name}
+                                                </div>
+                                            </div>
+                                            <div className="mt-4 flex items-center gap-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 opacity-80 group-hover:opacity-100">
+                                                <span>Usar plantilla</span>
+                                                <ChevronRight
+                                                    size={14}
+                                                    className="transition-transform group-hover:translate-x-0.5"
+                                                />
+                                            </div>
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+                        </section>
+
+                        {/* Other Starting Sources */}
+                        <section className="animate-fade-up stagger-2 space-y-4">
+                            <h2 className="font-display text-lg font-bold text-zinc-900 dark:text-white">
+                                Otras fuentes de inicio
+                            </h2>
+
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                {/* Blank Canvas */}
+                                <button
+                                    type="button"
+                                    onClick={() => handleSourceSelect("blank")}
+                                    disabled={loading}
+                                    className="premium-card group rounded-2xl p-5 text-left flex items-start gap-4 disabled:opacity-50"
+                                >
+                                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 ring-1 ring-inset ring-emerald-500/20 dark:text-emerald-400 transition-transform group-hover:scale-105">
+                                        {loadingSource === "blank" ? (
+                                            <Loader2 size={20} className="animate-spin" />
+                                        ) : (
+                                            <FilePlus size={20} />
+                                        )}
+                                    </div>
+                                    <div className="min-w-0">
+                                        <h3 className="font-display font-bold text-zinc-900 dark:text-white">
+                                            Lienzo en Blanco
+                                        </h3>
+                                        <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+                                            Armar un catálogo limpio desde cero agregando productos a mano.
+                                        </p>
+                                    </div>
+                                </button>
+
+                                {/* Import Quintero */}
+                                <button
+                                    type="button"
+                                    onClick={() => handleSourceSelect("quintero")}
+                                    disabled={loading}
+                                    className="premium-card group rounded-2xl p-5 text-left flex items-start gap-4 disabled:opacity-50"
+                                >
+                                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-rose-500/10 text-rose-600 ring-1 ring-inset ring-rose-500/20 dark:text-rose-400 transition-transform group-hover:scale-105">
+                                        {loadingSource === "quintero" ? (
+                                            <Loader2 size={20} className="animate-spin" />
+                                        ) : (
+                                            <PackageOpen size={20} />
+                                        )}
+                                    </div>
+                                    <div className="min-w-0">
+                                        <h3 className="font-display font-bold text-zinc-900 dark:text-white">
+                                            Importar Quintero
+                                        </h3>
+                                        <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+                                            Cargar todos los productos con stock controlado de Quintero.
+                                        </p>
+                                    </div>
+                                </button>
+
+                                {/* Import Comu 3 */}
+                                <button
+                                    type="button"
+                                    onClick={() => handleSourceSelect("comu3")}
+                                    disabled={loading}
+                                    className="premium-card group rounded-2xl p-5 text-left flex items-start gap-4 disabled:opacity-50"
+                                >
+                                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-500/10 text-sky-600 ring-1 ring-inset ring-sky-500/20 dark:text-sky-400 transition-transform group-hover:scale-105">
+                                        {loadingSource === "comu3" ? (
+                                            <Loader2 size={20} className="animate-spin" />
+                                        ) : (
+                                            <FileSpreadsheet size={20} />
+                                        )}
+                                    </div>
+                                    <div className="min-w-0">
+                                        <h3 className="font-display font-bold text-zinc-900 dark:text-white">
+                                            Importar comu -3.csv
+                                        </h3>
+                                        <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
+                                            Traer productos desde la lista CSV externa respetando su orden.
+                                        </p>
+                                    </div>
+                                </button>
+                            </div>
+                        </section>
+                    </div>
+                </>
             )}
 
             {step === "editor" && (
@@ -202,6 +347,77 @@ export default function ProductSetupPage() {
                     onPublish={handlePublish}
                     onBack={() => setStep("source")}
                 />
+            )}
+
+            {/* Post-Publish Modal: Offer to open the new Community Cycle immediately */}
+            {postPublishInfo && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+                    <div className="animate-fade-up w-full max-w-md rounded-2xl border border-zinc-200/80 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-[#11131d]">
+                        <div className="flex items-center gap-3 mb-4">
+                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                                <CheckCircle2 className="w-6 h-6" />
+                            </div>
+                            <div>
+                                <h3 className="font-display text-lg font-bold text-zinc-900 dark:text-white">
+                                    ¡Catálogo guardado!
+                                </h3>
+                                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                                    Quedaron{" "}
+                                    <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                                        {postPublishInfo.count}
+                                    </span>{" "}
+                                    productos activos listos para vender.
+                                </p>
+                            </div>
+                        </div>
+
+                        <p className="text-sm text-zinc-600 dark:text-zinc-300 mb-4">
+                            Actualmente la comunitaria está <strong>cerrada</strong>. ¿Querés abrirla ahora mismo con este catálogo?
+                        </p>
+
+                        <form onSubmit={handleOpenCycleNow} className="space-y-4">
+                            <input
+                                type="text"
+                                value={newCycleName}
+                                onChange={(e) => setNewCycleName(e.target.value)}
+                                placeholder="Nombre del ciclo (ej: Comunitaria Enero #1)"
+                                autoFocus
+                                disabled={isOpeningCycle}
+                                className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-zinc-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-white/10 dark:bg-white/[0.04] dark:text-white"
+                            />
+
+                            {openCycleError && (
+                                <p className="text-xs text-red-500 font-medium">{openCycleError}</p>
+                            )}
+
+                            <div className="flex flex-col sm:flex-row items-center justify-end gap-2 pt-1">
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setPostPublishInfo(null);
+                                        setStep("source");
+                                    }}
+                                    disabled={isOpeningCycle}
+                                    className="w-full sm:w-auto rounded-xl px-4 py-2.5 text-sm font-medium text-zinc-500 hover:bg-zinc-100 dark:hover:bg-white/[0.06]"
+                                >
+                                    Solo guardar por ahora
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={isOpeningCycle || !newCycleName.trim()}
+                                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-500/25 hover:from-indigo-500 hover:to-violet-500 disabled:opacity-40"
+                                >
+                                    {isOpeningCycle ? (
+                                        <Loader2 className="w-4 h-4 animate-spin" />
+                                    ) : (
+                                        <Play className="w-3.5 h-3.5" fill="currentColor" />
+                                    )}
+                                    Abrir Comunitaria ahora
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
             )}
         </div>
     );

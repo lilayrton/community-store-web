@@ -2,26 +2,43 @@
 
 import { prisma } from "@/lib/prisma";
 
-export async function getDashboardStats(store?: string) {
+export async function getDashboardStats(store?: string, targetCycleId?: string) {
     try {
         const where: any = store ? { store } : {};
 
-        // 1. Get active cycle or latest closed cycle to define the range
-        const activeCycle = await prisma.communityCycle.findFirst({
-            where: { status: "OPEN" },
-            orderBy: { createdAt: "desc" }
-        });
+        // 1. Get target cycle, active cycle, or latest closed cycle to define the range
+        const explicitCycle = targetCycleId
+            ? await prisma.communityCycle.findUnique({ where: { id: targetCycleId } })
+            : null;
+
+        const activeCycle = explicitCycle
+            ? null
+            : await prisma.communityCycle.findFirst({
+                  where: { status: "OPEN" },
+                  orderBy: { createdAt: "desc" }
+              });
         
         let cycleFilterWhere: any = {};
         let cycleStartDate: Date;
         let cycleEndDate: Date = new Date();
+        let currentCycleId: string | null = null;
 
-        if (activeCycle) {
-            cycleStartDate = activeCycle.startDate;
+        const resolvedCycle = explicitCycle ?? activeCycle;
+
+        if (resolvedCycle) {
+            currentCycleId = resolvedCycle.id;
+            cycleStartDate = resolvedCycle.startDate;
+            cycleEndDate = resolvedCycle.endDate || new Date();
             cycleFilterWhere = {
                 OR: [
-                    { cycleId: activeCycle.id },
-                    { createdAt: { gte: cycleStartDate } }
+                    { cycleId: resolvedCycle.id },
+                    {
+                        cycleId: null,
+                        createdAt: {
+                            gte: cycleStartDate,
+                            ...(resolvedCycle.endDate ? { lte: resolvedCycle.endDate } : {})
+                        }
+                    }
                 ]
             };
         } else {
@@ -30,6 +47,7 @@ export async function getDashboardStats(store?: string) {
                 orderBy: { endDate: "desc" }
             });
             if (latestClosed) {
+                currentCycleId = latestClosed.id;
                 cycleStartDate = latestClosed.startDate;
                 cycleEndDate = latestClosed.endDate || new Date();
                 cycleFilterWhere = {
@@ -315,9 +333,61 @@ export async function getDashboardStats(store?: string) {
             { name: 'Recurrentes', value: recurringCustomersCount, fill: '#3b82f6' }
         ].filter(item => item.value > 0);
 
+        // 12. Real cycle-over-cycle comparison against previous cycle
+        let salesGrowthPct: number | null = null;
+        let ordersGrowthPct: number | null = null;
+        let previousCycleName: string | null = null;
+
+        if (currentCycleId) {
+            const previousCycle = await prisma.communityCycle.findFirst({
+                where: {
+                    id: { not: currentCycleId },
+                    startDate: { lt: cycleStartDate },
+                },
+                orderBy: { startDate: "desc" },
+            });
+
+            if (previousCycle) {
+                previousCycleName = previousCycle.name;
+                const prevCycleRangeWhere: any = {
+                    OR: [
+                        { cycleId: previousCycle.id },
+                        {
+                            cycleId: null,
+                            createdAt: {
+                                gte: previousCycle.startDate,
+                                ...(previousCycle.endDate ? { lte: previousCycle.endDate } : {}),
+                            },
+                        },
+                    ],
+                    ...where,
+                };
+
+                const [prevOrdersCount, prevSalesAgg] = await Promise.all([
+                    prisma.order.count({ where: prevCycleRangeWhere }),
+                    prisma.order.aggregate({
+                        _sum: { total: true },
+                        where: { ...prevCycleRangeWhere, status: { not: "CANCELLED" } },
+                    }),
+                ]);
+
+                const prevTotalSales = prevSalesAgg._sum.total?.toNumber() || 0;
+
+                if (prevTotalSales > 0) {
+                    salesGrowthPct = Number((((totalSales - prevTotalSales) / prevTotalSales) * 100).toFixed(1));
+                }
+                if (prevOrdersCount > 0) {
+                    ordersGrowthPct = Number((((totalOrders - prevOrdersCount) / prevOrdersCount) * 100).toFixed(1));
+                }
+            }
+        }
+
         return {
             totalOrders,
             totalSales,
+            salesGrowthPct,
+            ordersGrowthPct,
+            previousCycleName,
             averageTicket,
             topCustomers,
             inactiveCustomers,
@@ -336,6 +406,9 @@ export async function getDashboardStats(store?: string) {
         return {
             totalOrders: 0,
             totalSales: 0,
+            salesGrowthPct: null,
+            ordersGrowthPct: null,
+            previousCycleName: null,
             topCustomers: [],
             inactiveCustomers: [],
             duplicateOrders: [],

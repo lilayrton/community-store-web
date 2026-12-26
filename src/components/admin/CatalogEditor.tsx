@@ -489,30 +489,41 @@ export default function CatalogEditor({ initialProducts, onPublish, onBack }: Ca
     };
 
     return (
-        <div className="space-y-6 pb-24 md:pb-0 animate-in fade-in slide-in-from-bottom-4 duration-500">
+        <div className="space-y-6 pb-24 md:pb-0 animate-fade-up">
             {/* Header & Toolbars */}
             <div className="flex flex-col gap-4">
-                <div className="flex items-center gap-3">
-                    <button
-                        onClick={onBack}
-                        className="p-2 -ml-2 text-zinc-500 hover:text-zinc-900 dark:hover:text-white transition-colors rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                        title="Volver"
-                    >
-                        ←
-                    </button>
-                    <h1 className="text-xl md:text-2xl font-black text-zinc-900 dark:text-white tracking-tight flex-1 truncate">Editor de Catálogo</h1>
+                <div className="flex items-center justify-between gap-3 border-b border-zinc-200/70 pb-4 dark:border-white/[0.06]">
+                    <div className="flex items-center gap-3 min-w-0">
+                        <button
+                            type="button"
+                            onClick={onBack}
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-zinc-200/80 bg-white text-zinc-600 transition-colors hover:border-indigo-500/30 hover:text-indigo-600 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-zinc-300 dark:hover:text-white"
+                            title="Volver a plantillas"
+                        >
+                            ←
+                        </button>
+                        <div className="min-w-0">
+                            <h1 className="font-display text-xl md:text-2xl font-bold text-zinc-900 dark:text-white tracking-tight truncate">
+                                Editor de Catálogo
+                            </h1>
+                            <p className="font-mono text-[11px] text-zinc-400">
+                                {activeCount} activos de {products.length} productos
+                                {lastSaved ? ` · Borrador guardado ${lastSaved.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}` : ''}
+                            </p>
+                        </div>
+                    </div>
                 </div>
 
-                {/* Toolbar */}
-                <div className="flex gap-2 items-center bg-transparent md:bg-zinc-50 md:dark:bg-zinc-800/50 md:p-2 rounded-xl border-0 md:border md:border-zinc-200 dark:border-zinc-700">
+                {/* Sticky Glass Toolbar */}
+                <div className="sticky top-2 z-20 flex gap-2 items-center rounded-2xl border border-zinc-200/80 bg-white/90 p-2.5 shadow-sm backdrop-blur-xl dark:border-white/[0.08] dark:bg-[#0f111a]/90">
                     <div className="flex-1 relative">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={18} />
+                        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" size={16} />
                         <input
                             type="text"
-                            placeholder="Buscar..."
+                            placeholder="Filtrar productos en el editor..."
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
-                            className="w-full pl-10 pr-4 py-2.5 md:py-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 text-sm shadow-sm md:shadow-none"
+                            className="w-full pl-10 pr-4 py-2 bg-zinc-50/80 dark:bg-white/[0.04] border border-zinc-200/80 dark:border-white/[0.08] rounded-xl focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 text-sm transition-all"
                         />
                     </div>
 
@@ -644,9 +655,9 @@ export default function CatalogEditor({ initialProducts, onPublish, onBack }: Ca
                             <Copy size={20} />
                         </button>
 
-                        <button onClick={() => onPublish(getSortedProductsToPublish())} className="flex items-center gap-2 px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold transition-all hover:scale-105 shadow-md shadow-blue-500/20 text-sm">
-                            <Save size={16} />
-                            Guardar Catálogo 🚀
+                        <button onClick={() => onPublish(getSortedProductsToPublish())} className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white rounded-xl font-semibold transition-all hover:-translate-y-0.5 shadow-md shadow-indigo-500/25 text-sm active:scale-[0.98]">
+                            <Save size={15} />
+                            Guardar Catálogo
                         </button>
                     </div>
                 </div>
@@ -657,27 +668,45 @@ export default function CatalogEditor({ initialProducts, onPublish, onBack }: Ca
                 {groupedProducts.map((group) => {
                     if (group.products.length === 0) return null;
                     const isCollapsed = collapsedGroups.has(group.name);
-                    const groupColor = group.name === 'Quintero' ? 'bg-red-600' : group.name === 'Sin Asignar' ? 'bg-zinc-700' : 'bg-blue-600';
+                    const dotColor =
+                        group.name === 'Quintero'
+                            ? 'bg-rose-500'
+                            : group.name === 'Sin Asignar'
+                            ? 'bg-zinc-400'
+                            : 'bg-indigo-500';
+                    const badgeColor =
+                        group.name === 'Quintero'
+                            ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 ring-rose-500/20'
+                            : group.name === 'Sin Asignar'
+                            ? 'bg-zinc-500/10 text-zinc-600 dark:text-zinc-400 ring-zinc-500/20'
+                            : 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 ring-indigo-500/20';
 
                     return (
-                        <div key={group.name} className="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-800 shadow-sm overflow-hidden">
-                            {/* Header */}
+                        <div key={group.name} className="rounded-2xl border border-zinc-200/80 bg-white/85 backdrop-blur-xl shadow-sm overflow-hidden dark:border-white/[0.07] dark:bg-[#0f111a]/80">
+                            {/* Refined Glass Accordion Header */}
                             <div 
                                 onClick={() => toggleGroupCollapse(group.name)}
-                                className={`w-full flex items-center justify-between p-4 ${groupColor} text-white transition-opacity hover:opacity-90 cursor-pointer`}
+                                className="w-full flex items-center justify-between px-5 py-3.5 border-b border-zinc-200/70 dark:border-white/[0.06] bg-zinc-50/80 dark:bg-white/[0.03] transition-colors hover:bg-zinc-100/80 dark:hover:bg-white/[0.05] cursor-pointer"
                             >
-                                <div className="flex items-center gap-2 flex-1">
-                                    {isCollapsed ? <ChevronRight size={20} /> : <ChevronDown size={20} />}
-                                    <h3 className="font-bold uppercase tracking-wide truncate">{group.name}</h3>
-                                    <span className="bg-black/20 px-2 py-0.5 rounded text-xs ml-2 font-mono">{group.products.length}</span>
+                                <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                                    <span className="text-zinc-400">
+                                        {isCollapsed ? <ChevronRight size={18} /> : <ChevronDown size={18} />}
+                                    </span>
+                                    <span className={`h-2.5 w-2.5 rounded-full shrink-0 ${dotColor}`} />
+                                    <h3 className="font-display font-bold text-zinc-900 dark:text-white tracking-tight truncate">
+                                        {group.name}
+                                    </h3>
+                                    <span className={`inline-flex items-center rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold ring-1 ring-inset ${badgeColor}`}>
+                                        {group.products.length}
+                                    </span>
                                 </div>
-                                <div className="flex gap-1 items-center bg-black/20 rounded-lg p-0.5 ml-4" onClick={e => e.stopPropagation()}>
-                                    <button onClick={(e) => handleMoveGroup(e, group.name, 'up')} className="p-1 hover:bg-white/20 rounded-md transition-colors disabled:opacity-30" title="Mover Arriba" disabled={groupedProducts.findIndex(g => g.name === group.name) === 0}>
-                                        <ChevronUp size={16} />
+                                <div className="flex gap-0.5 items-center rounded-lg border border-zinc-200/80 bg-white/80 p-0.5 ml-4 dark:border-white/[0.08] dark:bg-white/[0.04]" onClick={e => e.stopPropagation()}>
+                                    <button onClick={(e) => handleMoveGroup(e, group.name, 'up')} className="p-1 text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white rounded-md transition-colors disabled:opacity-30" title="Mover Arriba" disabled={groupedProducts.findIndex(g => g.name === group.name) === 0}>
+                                        <ChevronUp size={15} />
                                     </button>
-                                    <div className="w-px h-4 bg-white/20 mx-0.5"></div>
-                                    <button onClick={(e) => handleMoveGroup(e, group.name, 'down')} className="p-1 hover:bg-white/20 rounded-md transition-colors disabled:opacity-30" title="Mover Abajo" disabled={groupedProducts.findIndex(g => g.name === group.name) === groupedProducts.length - 1}>
-                                        <ChevronDown size={16} />
+                                    <div className="w-px h-3.5 bg-zinc-200 dark:bg-white/10"></div>
+                                    <button onClick={(e) => handleMoveGroup(e, group.name, 'down')} className="p-1 text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white rounded-md transition-colors disabled:opacity-30" title="Mover Abajo" disabled={groupedProducts.findIndex(g => g.name === group.name) === groupedProducts.length - 1}>
+                                        <ChevronDown size={15} />
                                     </button>
                                 </div>
                             </div>
@@ -687,19 +716,19 @@ export default function CatalogEditor({ initialProducts, onPublish, onBack }: Ca
                                 <>
                                     <div className="overflow-x-auto hidden md:block">
                                         <table className="w-full text-left border-collapse">
-                                            <thead className="bg-zinc-50 dark:bg-zinc-800 border-b border-zinc-200 dark:border-zinc-700">
+                                            <thead className="bg-zinc-50/60 dark:bg-white/[0.015] border-b border-zinc-200/70 dark:border-white/[0.05] font-mono text-[10px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
                                                 <tr>
-                                                    <th className="p-4 font-medium text-zinc-500 text-sm w-12 text-center">#</th>
-                                                    <th className="p-4 font-medium text-zinc-500 text-sm w-16 text-center">Orden</th>
-                                                    <th className="p-4 font-medium text-zinc-500 text-sm">Producto</th>
-                                                    <th className="p-4 font-medium text-zinc-500 text-sm w-32">Proveedor</th>
-                                                    <th className="p-4 font-medium text-zinc-500 text-sm w-48">Empaque</th>
-                                                    <th className="p-4 font-medium text-zinc-500 text-sm">Unit.</th>
-                                                    <th className="p-4 font-medium text-zinc-500 text-sm">Venta</th>
-                                                    <th className="p-4 font-medium text-zinc-500 text-sm w-12 text-center"></th>
+                                                    <th className="px-4 py-3 font-semibold w-12 text-center">#</th>
+                                                    <th className="px-4 py-3 font-semibold w-16 text-center">Orden</th>
+                                                    <th className="px-4 py-3 font-semibold">Producto</th>
+                                                    <th className="px-4 py-3 font-semibold w-36">Proveedor</th>
+                                                    <th className="px-4 py-3 font-semibold w-48">Empaque</th>
+                                                    <th className="px-4 py-3 font-semibold text-right">Unit.</th>
+                                                    <th className="px-4 py-3 font-semibold">Venta</th>
+                                                    <th className="px-4 py-3 font-semibold w-12 text-center"></th>
                                                 </tr>
                                             </thead>
-                                            <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
+                                            <tbody className="divide-y divide-zinc-100/90 dark:divide-white/[0.05]">
                                                 {group.products.map((product, index) => (
                                                     <tr key={product.id} className={`group transition-colors ${!product.isActive ? 'bg-zinc-50/50 dark:bg-zinc-900/50 opacity-60 grayscale' : 'hover:bg-blue-50/50 dark:hover:bg-blue-900/10'}`}>
                                                         <td className="p-4 text-center">
@@ -753,13 +782,13 @@ export default function CatalogEditor({ initialProducts, onPublish, onBack }: Ca
                                                                 </div>
                                                             </div>
                                                         </td>
-                                                        <td className="p-4 text-xs font-mono text-zinc-500">
-                                                            {product.unitPrice ? `$${product.unitPrice.toLocaleString('es-AR', {minimumFractionDigits: product.unitPrice % 1 === 0 ? 0 : 2, maximumFractionDigits: 2})}` : '—'}
+                                                        <td className="px-4 py-3 text-right text-xs font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
+                                                            {product.unitPrice ? `$${product.unitPrice.toLocaleString('es-AR', { maximumFractionDigits: 0 })}` : '—'}
                                                         </td>
-                                                        <td className="p-4">
+                                                        <td className="px-4 py-3">
                                                             <div className="relative max-w-[120px]">
-                                                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500">$</span>
-                                                                <input type="number" value={product.price} onChange={(e) => handlePriceChange(product.id, e.target.value)} className="w-full pl-6 pr-2 py-1.5 rounded border border-zinc-200 dark:border-zinc-700 bg-transparent text-zinc-900 dark:text-zinc-100 font-bold" />
+                                                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 font-mono text-xs">$</span>
+                                                                <input type="number" value={product.price} onChange={(e) => handlePriceChange(product.id, e.target.value)} className="w-full pl-6 pr-2 py-1.5 rounded-lg border border-zinc-200/80 dark:border-white/10 bg-zinc-50/60 dark:bg-white/[0.03] text-zinc-900 dark:text-white font-mono tabular-nums font-bold text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none" />
                                                             </div>
                                                         </td>
                                                         <td className="p-4 text-center">

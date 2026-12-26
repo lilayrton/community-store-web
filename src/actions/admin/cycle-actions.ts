@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
+import { captureCycleSnapshots } from "./cycle-snapshots";
 
 export async function openCycle(name: string) {
     if (!name) {
@@ -9,7 +10,12 @@ export async function openCycle(name: string) {
     }
 
     try {
-        // 1. Close all currently open cycles to ensure only one is open
+        // 1. Close all currently open cycles and persist their analytics snapshots
+        const openCycles = await prisma.communityCycle.findMany({
+            where: { status: "OPEN" },
+            select: { id: true }
+        });
+
         await prisma.communityCycle.updateMany({
             where: { status: "OPEN" },
             data: { 
@@ -18,7 +24,14 @@ export async function openCycle(name: string) {
             }
         });
 
-        // 2. Create the new cycle
+        for (const openCycleItem of openCycles) {
+            await captureCycleSnapshots(openCycleItem.id);
+        }
+
+        // 2. Clear all pending carts from previous cycles
+        await prisma.cart.deleteMany({});
+
+        // 3. Create the new cycle
         const newCycle = await prisma.communityCycle.create({
             data: {
                 name,
@@ -28,7 +41,7 @@ export async function openCycle(name: string) {
         });
 
         revalidatePath("/admin");
-        revalidatePath("/shop");
+        revalidatePath("/");
         return { success: true, cycle: newCycle };
     } catch (error) {
         console.error("Error opening cycle:", error);
@@ -46,8 +59,12 @@ export async function closeCycle(id: string) {
             }
         });
 
+        // Persist frozen analytics snapshot for this cycle across all stores
+        await captureCycleSnapshots(id);
+
         revalidatePath("/admin");
-        revalidatePath("/shop");
+        revalidatePath("/admin/orders");
+        revalidatePath("/");
         return { success: true };
     } catch (error) {
         console.error("Error closing cycle:", error);
@@ -66,7 +83,7 @@ export async function reopenCycle(id: string) {
         });
 
         revalidatePath("/admin");
-        revalidatePath("/shop");
+        revalidatePath("/");
         return { success: true };
     } catch (error) {
         console.error("Error reopening cycle:", error);
@@ -96,5 +113,22 @@ export async function getPastCycles(take = 10) {
     } catch (error) {
         console.error("Error fetching past cycles:", error);
         return [];
+    }
+}
+
+export async function getCatalogReadySummary() {
+    try {
+        const agg = await prisma.product.aggregate({
+            where: { isArchived: false },
+            _count: { id: true },
+            _max: { updatedAt: true },
+        });
+        return {
+            activeProductsCount: agg._count.id,
+            lastUpdatedAt: agg._max.updatedAt ? agg._max.updatedAt.toISOString() : null,
+        };
+    } catch (error) {
+        console.error("Error fetching catalog summary:", error);
+        return { activeProductsCount: 0, lastUpdatedAt: null };
     }
 }

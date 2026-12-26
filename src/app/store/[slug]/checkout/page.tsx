@@ -4,6 +4,7 @@ import { useEffect, useState, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, MapPin, CreditCard, ShoppingBag, Loader2, CheckCircle, Home, Store, Truck, Info, ShieldAlert } from "lucide-react";
 import { createOrder, getCheckoutProfile } from "@/actions/create-order";
+import { getUserCloudCart, getStoreAvailability } from "@/actions/cart";
 import { getActiveCycle, getPastCycles } from "@/actions/admin/cycle-actions";
 
 // --- Types ---
@@ -27,6 +28,7 @@ export default function CheckoutPage() {
     const [isMounted, setIsMounted] = useState(false);
     const [isAdmin, setIsAdmin] = useState(false);
     const [activeCycle, setActiveCycle] = useState<any>(null);
+    const [storeStatus, setStoreStatus] = useState<{ name: string; isActive: boolean } | null>(null);
     const [pastCycles, setPastCycles] = useState<any[]>([]);
     const [targetCycleId, setTargetCycleId] = useState<string>("");
 
@@ -46,27 +48,55 @@ export default function CheckoutPage() {
         const savedCart = localStorage.getItem("checkout_cart");
         const savedDelivery = localStorage.getItem("checkout_delivery");
 
+        let parsedLocalCart: CartItem[] = [];
         if (savedCart) {
-            setCart(JSON.parse(savedCart));
-        } else {
-            // If no cart, redirect back to store
-            if (!isSuccess) {
-                router.push(`/store/${slug}`);
+            try {
+                parsedLocalCart = JSON.parse(savedCart);
+            } catch {
+                parsedLocalCart = [];
             }
         }
 
-        if (savedDelivery) {
-            setDeliveryMethod(savedDelivery);
+        if (parsedLocalCart.length > 0) {
+            setCart(parsedLocalCart);
+            if (savedDelivery) {
+                setDeliveryMethod(savedDelivery);
+            }
+        } else if (!isSuccess) {
+            // Try loading cloud cart before redirecting back to store
+            getUserCloudCart().then((cloudCart) => {
+                if (cloudCart && cloudCart.items.length > 0) {
+                    setCart(cloudCart.items);
+                    setDeliveryMethod(cloudCart.deliveryMethod);
+                    localStorage.setItem("checkout_cart", JSON.stringify(cloudCart.items));
+                    localStorage.setItem("checkout_delivery", cloudCart.deliveryMethod);
+                } else {
+                    router.push(`/store/${slug}`);
+                }
+            });
         }
 
-        // Cargar ciclos
+        // Cargar ciclos y disponibilidad de la sucursal
         Promise.all([
             getActiveCycle(),
             getPastCycles(5),
-            getCheckoutProfile()
-        ]).then(([active, past, profile]) => {
+            getCheckoutProfile(),
+            getStoreAvailability(slug)
+        ]).then(([active, past, profile, storeInfo]) => {
             setActiveCycle(active);
             setPastCycles(past);
+            setStoreStatus(storeInfo);
+
+            // If store is disabled or cycle changed since cart was saved locally, clear stale cart
+            const savedCycleId = localStorage.getItem("checkout_cycle_id");
+            if (active && savedCycleId && savedCycleId !== active.id) {
+                localStorage.removeItem("checkout_cart");
+                localStorage.removeItem("checkout_delivery");
+                setCart([]);
+            }
+            if (storeInfo && !storeInfo.isActive && !profile?.isAdmin) {
+                router.push(`/store/${slug}`);
+            }
             
             if (profile) {
                 setIsAdmin(profile.isAdmin);
@@ -393,9 +423,9 @@ export default function CheckoutPage() {
                                     <div className="bg-green-50 p-6 rounded-2xl border border-green-200 flex items-start gap-4 animate-in fade-in slide-in-from-top-2 shadow-sm">
                                         <MapPin className="w-8 h-8 text-green-600 shrink-0" />
                                         <div>
-                                            <p className="font-black text-green-900 text-lg">Retirás por {slug === 'alsina' ? 'Sucursal Alsina' : 'Sucursal Malabia'}</p>
+                                            <p className="font-black text-green-900 text-lg">Retirás por {storeStatus?.name || (slug === 'alsina' ? 'Sucursal Alsina' : 'Sucursal Malabia')}</p>
                                             <p className="text-base font-medium text-green-800 mt-2">
-                                                ¡Te avisaremos cuando tu pedido esté listo para retirar! Recordá llevar tu DNI.
+                                                ¡Te avisaremos cuando tu pedido esté listo para retirar!
                                             </p>
                                         </div>
                                     </div>

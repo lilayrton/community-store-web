@@ -116,10 +116,10 @@ export default function EditableOrderItems({ orderId, items, initialTotal }: { o
                                     </div>
                                 </td>
                                 <td className="px-6 py-4 text-right">
-                                    ${Number(item.price).toFixed(2)}
+                                    ${Number(item.price).toLocaleString('es-AR', { maximumFractionDigits: 0 })}
                                 </td>
                                 <td className="px-6 py-4 text-right font-medium text-zinc-900 dark:text-white">
-                                    ${(item.quantity * Number(item.price)).toFixed(2)}
+                                    ${(item.quantity * Number(item.price)).toLocaleString('es-AR', { maximumFractionDigits: 0 })}
                                 </td>
                                 <td className="px-6 py-4 text-right">
                                     <button 
@@ -146,7 +146,7 @@ export default function EditableOrderItems({ orderId, items, initialTotal }: { o
                             <td colSpan={2}></td>
                             <td className="px-6 py-4 text-right text-lg font-bold">Total:</td>
                             <td className="px-6 py-4 text-right text-lg font-bold text-blue-600 dark:text-blue-400">
-                                ${initialTotal.toFixed(2)}
+                                ${initialTotal.toLocaleString('es-AR', { maximumFractionDigits: 0 })}
                             </td>
                             <td></td>
                         </tr>

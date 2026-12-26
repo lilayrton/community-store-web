@@ -58,6 +58,16 @@ export async function createOrder(cart: CartItem[], customer: CustomerInfo) {
     try {
         // 1. Transaction to ensure integrity
         const result = await prisma.$transaction(async (tx) => {
+            // Validate Store is active (unless admin override)
+            const storeRecord = await tx.store.findUnique({
+                where: { slug: customer.store }
+            });
+            if (!storeRecord) {
+                throw new Error("La sucursal seleccionada no existe.");
+            }
+            if (!storeRecord.isActive && !isAdmin) {
+                throw new Error(`${storeRecord.name} se encuentra deshabilitada temporalmente. No se pueden procesar pedidos en este momento.`);
+            }
             
             // Validate Cycle (Admin Override or Open Cycle)
             let cycleToLink = null;
@@ -173,6 +183,13 @@ export async function createOrder(cart: CartItem[], customer: CustomerInfo) {
                         }
                     });
                 }
+            }
+
+            // 6. Clear user's saved cloud cart if logged in
+            if (sessionUser) {
+                await tx.cart.deleteMany({
+                    where: { userId: sessionUser.id }
+                });
             }
 
             return order;

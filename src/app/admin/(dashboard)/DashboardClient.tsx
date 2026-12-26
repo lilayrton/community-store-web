@@ -7,6 +7,7 @@ import {
     DollarSign,
     Users,
     TrendingUp,
+    TrendingDown,
     MapPin,
     Megaphone,
     CheckSquare,
@@ -74,6 +75,9 @@ interface DashboardClientProps {
     initialStats: {
         totalOrders: number;
         totalSales: number;
+        salesGrowthPct?: number | null;
+        ordersGrowthPct?: number | null;
+        previousCycleName?: string | null;
         topCustomers: CustomerStat[];
         inactiveCustomers: InactiveCustomer[];
         duplicateOrders?: DuplicateOrder[];
@@ -164,21 +168,26 @@ export default function DashboardClient({ initialStats, activeCycle, latestClose
     }
 
     return (
-        <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-4 md:space-y-6">
+        <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-6">
             {/* Header & Store Selector */}
-            <div className="flex flex-row items-center justify-between gap-4 mb-2">
+            <div className="relative z-30 flex flex-row items-center justify-between gap-4 border-b border-zinc-200/70 pb-5 dark:border-white/[0.06] animate-fade-up">
                 <div>
-                    <h1 className="text-2xl md:text-3xl font-bold text-zinc-900 dark:text-zinc-50">Dashboard</h1>
-                    <p className="hidden md:block text-zinc-500 dark:text-zinc-400 mt-1 text-sm md:text-base">Resumen de actividad y estadísticas (Global)</p>
+                    <h1 className="font-display text-2xl md:text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">
+                        Dashboard
+                    </h1>
+                    <p className="hidden md:block text-zinc-500 dark:text-zinc-400 mt-1 text-sm">
+                        Resumen de actividad y métricas en tiempo real
+                    </p>
                 </div>
 
                 <div className="relative z-20">
                     <button
                         onClick={() => setIsStoreSelectorOpen(!isStoreSelectorOpen)}
-                        className="flex items-center gap-2 px-2 py-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-800/50 rounded-lg transition-colors text-zinc-900 dark:text-zinc-200 outline-none"
+                        className="flex items-center gap-2.5 rounded-xl border border-zinc-200/80 bg-white/80 px-3.5 py-2 text-sm font-medium text-zinc-800 shadow-xs backdrop-blur-md transition-all duration-200 hover:border-indigo-500/30 hover:bg-white dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-zinc-200 dark:hover:border-indigo-400/30 dark:hover:bg-white/[0.08] outline-none"
                     >
-                        <Store className="w-4 h-4 text-zinc-500 dark:text-zinc-400" />
-                        <span className="text-sm md:text-base font-medium">{selectedStore === 'alsina' ? 'Alsina' : 'Malabia'}</span>
+                        <span className={`h-2 w-2 rounded-full ${selectedStore === 'alsina' ? 'bg-indigo-500' : 'bg-violet-500'}`} />
+                        <Store className="w-4 h-4 text-zinc-400" />
+                        <span>{selectedStore === 'alsina' ? 'Sucursal Alsina' : 'Sucursal Malabia'}</span>
                         <ChevronDown className={`w-4 h-4 text-zinc-400 transition-transform duration-200 ${isStoreSelectorOpen ? 'rotate-180' : ''}`} />
                     </button>
 
@@ -240,65 +249,108 @@ export default function DashboardClient({ initialStats, activeCycle, latestClose
             <CycleManager activeCycle={activeCycle} latestClosedCycle={latestClosedCycle} />
 
             {/* Top Row: Key Metrics */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
 
                 {/* Ventas Totales Card (takes 2 cols) */}
-                <div className="bg-white dark:bg-zinc-900 p-6 rounded-2xl shadow-sm border border-zinc-200 dark:border-zinc-800 md:col-span-2 lg:col-span-2">
+                <div className="premium-card animate-fade-up stagger-1 p-6 rounded-2xl md:col-span-2 lg:col-span-2 relative overflow-hidden">
+                    <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-indigo-500/10 blur-2xl" />
                     <div className="flex items-center justify-between mb-4">
                         <h3 className="flex items-center gap-2 text-sm font-medium text-zinc-500 dark:text-zinc-400">
+                            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+                                <DollarSign className="w-4 h-4" />
+                            </span>
                             Ventas Totales
-                            <DollarSign className="w-5 h-5 text-blue-500" />
                         </h3>
-                        <span className="px-2 py-0.5 bg-green-50 dark:bg-green-500/10 text-green-600 dark:text-green-400 font-bold rounded text-xs flex items-center gap-1">
-                            <TrendingUp className="w-3 h-3" />
-                            +12.5%
-                        </span>
+                        {stats.salesGrowthPct !== null && stats.salesGrowthPct !== undefined ? (
+                            <span
+                                title={stats.previousCycleName ? `Comparado con ${stats.previousCycleName}` : "Comparado con ciclo anterior"}
+                                className={`px-2.5 py-1 ring-1 ring-inset font-mono font-semibold rounded-full text-xs flex items-center gap-1 ${
+                                    stats.salesGrowthPct >= 0
+                                        ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 ring-emerald-500/20"
+                                        : "bg-rose-500/10 text-rose-600 dark:text-rose-400 ring-rose-500/20"
+                                }`}
+                            >
+                                {stats.salesGrowthPct >= 0 ? (
+                                    <TrendingUp className="w-3 h-3" />
+                                ) : (
+                                    <TrendingDown className="w-3 h-3" />
+                                )}
+                                {stats.salesGrowthPct >= 0 ? `+${stats.salesGrowthPct}%` : `${stats.salesGrowthPct}%`}
+                            </span>
+                        ) : (
+                            <span className="px-2.5 py-1 bg-zinc-500/10 text-zinc-500 dark:text-zinc-400 font-mono text-[11px] rounded-full">
+                                Sin ciclo previo
+                            </span>
+                        )}
                     </div>
-                    <p className="text-3xl md:text-4xl font-bold text-zinc-900 dark:text-zinc-50">
-                        ${stats.totalSales.toLocaleString('es-AR', { minimumFractionDigits: 2 })}
+                    <p className="font-mono tabular-nums text-3xl md:text-4xl font-bold tracking-tight text-zinc-900 dark:text-white">
+                        ${stats.totalSales.toLocaleString('es-AR', { maximumFractionDigits: 0 })}
                     </p>
                 </div>
 
                 {/* Orders Card */}
-                <div className="bg-white dark:bg-zinc-900 p-6 rounded-2xl shadow-sm border border-zinc-200 dark:border-zinc-800">
+                <div className="premium-card animate-fade-up stagger-2 p-6 rounded-2xl relative overflow-hidden">
+                    <div className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-violet-500/10 blur-2xl" />
                     <div className="flex items-center justify-between mb-4">
                         <h3 className="flex items-center gap-2 text-sm font-medium text-zinc-500 dark:text-zinc-400">
-                            Pedidos Realizados
-                            <ShoppingCart className="w-5 h-5 text-purple-500" />
+                            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-500/10 text-violet-600 dark:text-violet-400">
+                                <ShoppingCart className="w-4 h-4" />
+                            </span>
+                            Pedidos
                         </h3>
-                        <span className="px-2 py-0.5 bg-green-50 dark:bg-green-500/10 text-green-600 dark:text-green-400 font-bold rounded text-xs flex items-center gap-1">
-                            <TrendingUp className="w-3 h-3" />
-                            +5.2%
-                        </span>
+                        {stats.ordersGrowthPct !== null && stats.ordersGrowthPct !== undefined ? (
+                            <span
+                                title={stats.previousCycleName ? `Comparado con ${stats.previousCycleName}` : "Comparado con ciclo anterior"}
+                                className={`px-2 py-0.5 ring-1 ring-inset font-mono font-semibold rounded-full text-xs flex items-center gap-1 ${
+                                    stats.ordersGrowthPct >= 0
+                                        ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 ring-emerald-500/20"
+                                        : "bg-rose-500/10 text-rose-600 dark:text-rose-400 ring-rose-500/20"
+                                }`}
+                            >
+                                {stats.ordersGrowthPct >= 0 ? (
+                                    <TrendingUp className="w-3 h-3" />
+                                ) : (
+                                    <TrendingDown className="w-3 h-3" />
+                                )}
+                                {stats.ordersGrowthPct >= 0 ? `+${stats.ordersGrowthPct}%` : `${stats.ordersGrowthPct}%`}
+                            </span>
+                        ) : (
+                            <span className="px-2 py-0.5 bg-zinc-500/10 text-zinc-500 dark:text-zinc-400 font-mono text-[10px] rounded-full">
+                                Base
+                            </span>
+                        )}
                     </div>
-                    <p className="text-3xl md:text-4xl font-bold text-zinc-900 dark:text-zinc-50">
+                    <p className="font-mono tabular-nums text-3xl md:text-4xl font-bold tracking-tight text-zinc-900 dark:text-white">
                         {stats.totalOrders}
                     </p>
                 </div>
 
                 {/* Average Ticket Card */}
-                <div className="bg-white dark:bg-zinc-900 p-6 rounded-2xl shadow-sm border border-zinc-200 dark:border-zinc-800">
+                <div className="premium-card animate-fade-up stagger-3 p-6 rounded-2xl relative overflow-hidden">
+                    <div className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-teal-500/10 blur-2xl" />
                     <div className="flex items-start justify-between mb-2">
                         <div>
                             <h3 className="flex items-center gap-2 text-sm font-medium text-zinc-500 dark:text-zinc-400 mb-1">
+                                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-500/10 text-teal-600 dark:text-teal-400">
+                                    <Ticket className="w-4 h-4" />
+                                </span>
                                 Ticket Promedio
-                                <Ticket className="w-5 h-5 text-teal-500" />
                             </h3>
                             <p className="text-xs text-zinc-400 font-medium">
                                 Por pedido en este ciclo
                             </p>
                         </div>
                     </div>
-                    <p className="text-3xl md:text-4xl font-bold text-zinc-900 dark:text-zinc-50 mt-2">
+                    <p className="font-mono tabular-nums text-3xl md:text-4xl font-bold tracking-tight text-zinc-900 dark:text-white mt-2">
                         ${stats.averageTicket?.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
                     </p>
                 </div>
             </div>
 
             {/* Charts Grid */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
                 {/* 1. Categorías (Donut) */}
-                <div className="bg-white dark:bg-zinc-900 p-6 rounded-2xl shadow-sm border border-zinc-200 dark:border-zinc-800">
+                <div className="premium-card animate-fade-up stagger-2 p-6 rounded-2xl">
                     <h2 className="font-bold text-zinc-900 dark:text-zinc-50 flex items-center gap-2 mb-4">
                         <PieChartIcon className="w-5 h-5 text-indigo-500" />
                         Ventas por Categoría
@@ -339,7 +391,7 @@ export default function DashboardClient({ initialStats, activeCycle, latestClose
                 </div>
 
                 {/* 2. Retención (Donut) */}
-                <div className="bg-white dark:bg-zinc-900 p-6 rounded-2xl shadow-sm border border-zinc-200 dark:border-zinc-800">
+                <div className="premium-card p-6 rounded-2xl">
                     <h2 className="font-bold text-zinc-900 dark:text-zinc-50 flex items-center gap-2 mb-4">
                         <Users className="w-5 h-5 text-pink-500" />
                         Nuevos vs Recurrentes
@@ -379,7 +431,7 @@ export default function DashboardClient({ initialStats, activeCycle, latestClose
                 </div>
 
                 {/* 3. Pedidos por Hora (Bar) */}
-                <div className="bg-white dark:bg-zinc-900 p-6 rounded-2xl shadow-sm border border-zinc-200 dark:border-zinc-800">
+                <div className="premium-card p-6 rounded-2xl">
                     <h2 className="font-bold text-zinc-900 dark:text-zinc-50 flex items-center gap-2 mb-4">
                         <BarChartIcon className="w-5 h-5 text-teal-500" />
                         Pedidos por Hora
@@ -467,7 +519,7 @@ export default function DashboardClient({ initialStats, activeCycle, latestClose
                                                 </span>
                                             </td>
                                             <td className="px-6 py-4 text-right text-zinc-600 dark:text-zinc-400">
-                                                ${customer.totalSpent.toLocaleString('es-AR')}
+                                                ${customer.totalSpent.toLocaleString('es-AR', { maximumFractionDigits: 0 })}
                                             </td>
                                         </tr>
                                     ))}
@@ -674,7 +726,7 @@ export default function DashboardClient({ initialStats, activeCycle, latestClose
                                             <div className="text-xs text-zinc-400">{product.categoryName}</div>
                                         </td>
                                         <td className="px-4 py-3 text-right text-zinc-500">
-                                            ${product.price.toLocaleString()}
+                                            ${product.price.toLocaleString('es-AR', { maximumFractionDigits: 0 })}
                                         </td>
                                     </tr>
                                 ))}
@@ -716,7 +768,7 @@ export default function DashboardClient({ initialStats, activeCycle, latestClose
                                             {order.time}
                                         </td>
                                         <td className="px-4 py-3 text-right font-medium text-zinc-900 dark:text-zinc-200">
-                                            ${order.value.toLocaleString()}
+                                            ${order.value.toLocaleString('es-AR', { maximumFractionDigits: 0 })}
                                         </td>
                                         <td className="px-4 py-3 text-right">
                                             <button
