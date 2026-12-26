@@ -10,21 +10,13 @@ export default function OrdersFilter() {
     const currentCycle = searchParams.get("cycle") || "current";
     const currentStore = searchParams.get("store") || "all";
 
-    // Updates a specific filter while keeping the other
-    const updateFilter = (key: 'cycle' | 'store', value: string) => {
+    const updateFilter = (key: "cycle" | "store", value: string) => {
         const params = new URLSearchParams(searchParams);
 
-        if (value === 'all') {
+        if (value === "all") {
             params.delete(key);
-            // Special case: if we switch to cycle='all', we might want to keep store or not?
-            // Usually valid to see "All history for Alsina".
-            // So we just delete the specific key if 'all' is passed for that key.
-            // BUT: For store, if we want "Todas", we delete 'store'.
-            // For cycle, if we want "Historial", we delete 'cycle'? 
-            // In page.tsx: cycle defaults to 'current'. So if we delete it, it goes to 'current'.
-            // WE NEED EXPLICIT VALUE FOR 'all' IN CYCLE if default is current.
-            if (key === 'cycle') {
-                params.set('cycle', 'all');
+            if (key === "cycle") {
+                params.set("cycle", "all");
             }
         } else {
             params.set(key, value);
@@ -34,77 +26,85 @@ export default function OrdersFilter() {
     };
 
     return (
-        <div className="bg-white dark:bg-zinc-900 rounded-xl shadow-sm border border-zinc-200 dark:border-zinc-800 p-4 mb-8">
-            <div className="flex flex-col md:flex-row gap-6 md:items-center justify-between">
-
+        <div className="premium-card animate-fade-up rounded-2xl p-4 mb-6">
+            <div className="flex flex-col md:flex-row gap-4 md:items-center justify-between">
                 {/* Cycle Selector */}
-                <div className="space-y-2">
-                    <label className="text-xs font-semibold text-zinc-500 uppercase tracking-wider flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-3">
+                    <span className="font-mono text-[10px] font-semibold text-zinc-400 uppercase tracking-widest flex items-center gap-1.5">
                         <Clock className="w-3.5 h-3.5" />
-                        Ciclo Comunitario
-                    </label>
-                    <div className="flex bg-zinc-100 dark:bg-zinc-800/50 p-1 rounded-lg">
+                        Ciclo
+                    </span>
+                    <div className="inline-flex items-center gap-1 rounded-xl border border-zinc-200/80 bg-zinc-100/70 p-1 dark:border-white/[0.07] dark:bg-white/[0.03]">
                         <FilterOption
                             label="Actual"
-                            active={currentCycle === 'current'}
-                            onClick={() => updateFilter('cycle', 'current')}
-                            icon={<Calendar className="w-4 h-4" />}
+                            active={currentCycle === "current"}
+                            onClick={() => updateFilter("cycle", "current")}
+                            icon={<Calendar className="w-3.5 h-3.5" />}
                         />
                         <FilterOption
                             label="Pasada"
-                            active={currentCycle === 'past'}
-                            onClick={() => updateFilter('cycle', 'past')}
-                            icon={<History className="w-4 h-4" />}
+                            active={currentCycle === "past"}
+                            onClick={() => updateFilter("cycle", "past")}
+                            icon={<History className="w-3.5 h-3.5" />}
                         />
                         <FilterOption
                             label="Historial"
-                            active={currentCycle === 'all'}
-                            onClick={() => updateFilter('cycle', 'all')}
-                            icon={<Layers className="w-4 h-4" />}
+                            active={currentCycle === "all"}
+                            onClick={() => updateFilter("cycle", "all")}
+                            icon={<Layers className="w-3.5 h-3.5" />}
                         />
                     </div>
                 </div>
 
-                <div className="w-px bg-zinc-200 dark:bg-zinc-800 hidden md:block self-stretch"></div>
-
                 {/* Store Selector */}
-                <div className="space-y-2">
-                    <label className="text-xs font-semibold text-zinc-500 uppercase tracking-wider flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-3">
+                    <span className="font-mono text-[10px] font-semibold text-zinc-400 uppercase tracking-widest flex items-center gap-1.5">
                         <Store className="w-3.5 h-3.5" />
                         Sucursal
-                    </label>
-                    <div className="flex bg-zinc-100 dark:bg-zinc-800/50 p-1 rounded-lg">
+                    </span>
+                    <div className="inline-flex items-center gap-1 rounded-xl border border-zinc-200/80 bg-zinc-100/70 p-1 dark:border-white/[0.07] dark:bg-white/[0.03]">
                         <FilterOption
                             label="Todas"
-                            active={!searchParams.get("store") || searchParams.get("store") === 'all'}
-                            onClick={() => updateFilter('store', 'all')}
+                            active={!searchParams.get("store") || searchParams.get("store") === "all"}
+                            onClick={() => updateFilter("store", "all")}
                         />
                         <FilterOption
                             label="Alsina"
-                            active={currentStore === 'alsina'}
-                            onClick={() => updateFilter('store', 'alsina')}
+                            active={currentStore === "alsina"}
+                            onClick={() => updateFilter("store", "alsina")}
                         />
                         <FilterOption
                             label="Malabia"
-                            active={currentStore === 'malabia'}
-                            onClick={() => updateFilter('store', 'malabia')}
+                            active={currentStore === "malabia"}
+                            onClick={() => updateFilter("store", "malabia")}
                         />
                     </div>
                 </div>
-
             </div>
         </div>
     );
 }
 
-function FilterOption({ active, onClick, label, icon }: { active: boolean, onClick: () => void, label: string, icon?: React.ReactNode }) {
+function FilterOption({
+    active,
+    onClick,
+    label,
+    icon,
+}: {
+    active: boolean;
+    onClick: () => void;
+    label: string;
+    icon?: React.ReactNode;
+}) {
     return (
         <button
+            type="button"
             onClick={onClick}
-            className={`flex-1 flex items-center justify-center gap-2 px-4 py-1.5 rounded-md text-sm font-medium transition-all ${active
-                    ? 'bg-white dark:bg-zinc-800 text-blue-600 dark:text-blue-400 shadow-sm ring-1 ring-zinc-200 dark:ring-zinc-700'
-                    : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200'
-                }`}
+            className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200 ${
+                active
+                    ? "bg-white text-zinc-900 shadow-xs dark:bg-indigo-500/20 dark:text-indigo-200"
+                    : "text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white"
+            }`}
         >
             {icon}
             {label}

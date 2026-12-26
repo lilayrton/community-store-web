@@ -14,6 +14,7 @@ import {
 import DeleteOrderButton from "@/components/admin/DeleteOrderButton";
 import EditableOrderItems from "@/components/admin/EditableOrderItems";
 import StoreSwitcher from "@/components/admin/StoreSwitcher";
+import OrderStatusSelect from "@/components/admin/OrderStatusSelect";
 
 export const dynamic = 'force-dynamic';
 
@@ -26,6 +27,7 @@ export default async function OrderDetailsPage({ params }: { params: Promise<{ i
         include: {
             user: true,
             items: {
+                orderBy: { id: "asc" },
                 include: {
                     product: true
                 }
@@ -55,12 +57,10 @@ export default async function OrderDetailsPage({ params }: { params: Promise<{ i
             {/* Header */}
             <div className="flex items-center justify-between mb-8">
                 <div className="flex items-center gap-4">
-                    <h1 className="text-3xl font-bold text-zinc-900 dark:text-zinc-50">
+                    <h1 className="font-display text-3xl font-bold text-zinc-900 dark:text-zinc-50">
                         Pedido #{order.id.slice(-6).toUpperCase()}
                     </h1>
-                    <span className={`px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(order.status)}`}>
-                        {order.status}
-                    </span>
+                    <OrderStatusSelect orderId={order.id} initialStatus={order.status} />
                 </div>
                 {/* Delete button logic would need a client component or server action form. For now, visual. */}
                 <DeleteOrderButton orderId={order.id} redirectTo="/admin/orders" />

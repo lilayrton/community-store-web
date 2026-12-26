@@ -1,33 +1,39 @@
+import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import PageHeader from "@/components/admin/PageHeader";
-import Link from 'next/link';
 import OrdersFilter from "@/components/admin/OrdersFilter";
-import DeleteOrderButton from "@/components/admin/DeleteOrderButton";
+import OrdersTableClient, { SerializedOrderRow } from "@/components/admin/OrdersTableClient";
+import { ShoppingBag, DollarSign, Clock, Plus, FileSpreadsheet } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
-export default async function OrdersPage({ searchParams }: { searchParams: Promise<{ cycle?: string, store?: string }> }) {
+export default async function OrdersPage({
+    searchParams,
+}: {
+    searchParams: Promise<{ cycle?: string; store?: string }>;
+}) {
     const resolvedParams = await searchParams;
-    const { cycle = 'current' } = resolvedParams;
+    const { cycle = "current" } = resolvedParams;
 
-    // Resolve manual cycles from database instead of fixed weekly Sunday dates
+    // Resolve manual cycles from database
     const [activeCycle, recentCycles] = await Promise.all([
         prisma.communityCycle.findFirst({
             where: { status: "OPEN" },
-            orderBy: { createdAt: "desc" }
+            orderBy: { createdAt: "desc" },
         }),
         prisma.communityCycle.findMany({
             orderBy: { createdAt: "desc" },
-            take: 2
-        })
+            take: 2,
+        }),
     ]);
 
     const currentCycle = activeCycle ?? recentCycles[0] ?? null;
     const pastCycle = recentCycles.find((c) => c.id !== currentCycle?.id) ?? null;
 
     let cycleFilter: Record<string, unknown> = {};
+    let activeFilterLabel = "Historial completo";
 
-    if (cycle === 'current') {
+    if (cycle === "current") {
+        activeFilterLabel = currentCycle ? `Ciclo actual: ${currentCycle.name}` : "Sin ciclo activo";
         if (currentCycle) {
             cycleFilter = {
                 OR: [
@@ -36,15 +42,16 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                         cycleId: null,
                         createdAt: {
                             gte: currentCycle.startDate,
-                            ...(currentCycle.endDate ? { lte: currentCycle.endDate } : {})
-                        }
-                    }
-                ]
+                            ...(currentCycle.endDate ? { lte: currentCycle.endDate } : {}),
+                        },
+                    },
+                ],
             };
         } else {
             cycleFilter = { id: "__no_cycle__" };
         }
-    } else if (cycle === 'past') {
+    } else if (cycle === "past") {
+        activeFilterLabel = pastCycle ? `Ciclo anterior: ${pastCycle.name}` : "Sin ciclo anterior";
         if (pastCycle) {
             cycleFilter = {
                 OR: [
@@ -53,34 +60,32 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                         cycleId: null,
                         createdAt: {
                             gte: pastCycle.startDate,
-                            ...(pastCycle.endDate ? { lte: pastCycle.endDate } : {})
-                        }
-                    }
-                ]
+                            ...(pastCycle.endDate ? { lte: pastCycle.endDate } : {}),
+                        },
+                    },
+                ],
             };
         } else {
             cycleFilter = { id: "__no_cycle__" };
         }
     }
-    // if cycle === 'all', no cycle filter
 
     let storeFilter: Record<string, unknown> = {};
     if (resolvedParams.store) {
         storeFilter = {
-            store: resolvedParams.store
+            store: resolvedParams.store,
         };
     }
 
-    // Construct Where Clause
     const where = {
         ...cycleFilter,
-        ...storeFilter
+        ...storeFilter,
     };
 
-    // Fetch orders from database (select only rendered fields)
+    // Lightweight query: only order headers + item count (items lazy-loaded on expand!)
     const orders = await prisma.order.findMany({
         where,
-        orderBy: { createdAt: 'desc' },
+        orderBy: { createdAt: "desc" },
         select: {
             id: true,
             createdAt: true,
@@ -93,92 +98,107 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                     email: true,
                 },
             },
+            _count: {
+                select: { items: true },
+            },
         },
     });
 
+    const totalRevenue = orders
+        .filter((o) => o.status !== "CANCELLED")
+        .reduce((sum, o) => sum + o.total.toNumber(), 0);
+    const pendingCount = orders.filter(
+        (o) => o.status === "PENDING" || o.status === "PREPARING" || o.status === "READY"
+    ).length;
+
+    const serializedOrders: SerializedOrderRow[] = orders.map((o) => ({
+        id: o.id,
+        createdAt: o.createdAt.toISOString(),
+        status: o.status,
+        total: o.total.toNumber(),
+        store: o.store,
+        customerName: o.user?.name || "Invitado",
+        customerEmail: o.user?.email || null,
+        itemsCount: o._count.items,
+    }));
+
     return (
-        <div className="p-8">
-            <PageHeader
-                title="Pedidos"
-                // No action button for Orders usually, but adding for consistency in template
-                actionLabel="Crear Pedido"
-                actionHref="/admin/orders/new"
-            />
+        <div className="p-4 md:p-8 max-w-7xl mx-auto">
+            <div className="mb-8 flex flex-col items-start justify-between gap-4 border-b border-zinc-200/70 pb-6 md:flex-row md:items-center dark:border-white/[0.06] animate-fade-up">
+                <div>
+                    <h1 className="font-display text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">
+                        Pedidos
+                    </h1>
+                    <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+                        {activeFilterLabel}
+                    </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2.5">
+                    <Link
+                        href="/admin/orders/extraction"
+                        className="inline-flex items-center gap-2 rounded-xl border border-zinc-200/80 bg-white/90 px-4 py-2.5 text-sm font-semibold text-zinc-700 shadow-xs transition-all hover:border-indigo-500/30 hover:text-indigo-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-200"
+                    >
+                        <FileSpreadsheet className="w-4 h-4" />
+                        Extracción
+                    </Link>
+                    <Link
+                        href="/admin/orders/new"
+                        className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-500/20 transition-all duration-200 hover:-translate-y-0.5 hover:from-indigo-500 hover:to-violet-500 hover:shadow-lg hover:shadow-indigo-500/30 active:translate-y-0 active:scale-[0.98]"
+                    >
+                        <Plus className="w-4 h-4" />
+                        Nuevo Pedido
+                    </Link>
+                </div>
+            </div>
+
+            {/* Compact KPI Strip */}
+            <div className="grid grid-cols-3 gap-3 md:gap-4 mb-6">
+                <div className="premium-card animate-fade-up stagger-1 rounded-2xl p-4 flex items-center justify-between">
+                    <div>
+                        <p className="font-mono text-[10px] uppercase tracking-widest text-zinc-400">
+                            Pedidos
+                        </p>
+                        <p className="font-mono tabular-nums text-xl md:text-2xl font-bold text-zinc-900 dark:text-white mt-0.5">
+                            {orders.length}
+                        </p>
+                    </div>
+                    <div className="hidden sm:flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+                        <ShoppingBag className="w-5 h-5" />
+                    </div>
+                </div>
+
+                <div className="premium-card animate-fade-up stagger-2 rounded-2xl p-4 flex items-center justify-between">
+                    <div>
+                        <p className="font-mono text-[10px] uppercase tracking-widest text-emerald-600 dark:text-emerald-400">
+                            Total Activo
+                        </p>
+                        <p className="font-mono tabular-nums text-xl md:text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
+                            ${totalRevenue.toLocaleString("es-AR", { maximumFractionDigits: 0 })}
+                        </p>
+                    </div>
+                    <div className="hidden sm:flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                        <DollarSign className="w-5 h-5" />
+                    </div>
+                </div>
+
+                <div className="premium-card animate-fade-up stagger-3 rounded-2xl p-4 flex items-center justify-between">
+                    <div>
+                        <p className="font-mono text-[10px] uppercase tracking-widest text-amber-600 dark:text-amber-400">
+                            En Curso
+                        </p>
+                        <p className="font-mono tabular-nums text-xl md:text-2xl font-bold text-zinc-900 dark:text-white mt-0.5">
+                            {pendingCount}
+                        </p>
+                    </div>
+                    <div className="hidden sm:flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                        <Clock className="w-5 h-5" />
+                    </div>
+                </div>
+            </div>
 
             <OrdersFilter />
 
-            <div className="bg-white dark:bg-zinc-900 rounded-lg shadow-sm border border-zinc-200 dark:border-zinc-800 overflow-hidden">
-                <table className="w-full text-left text-sm text-zinc-600 dark:text-zinc-400">
-                    <thead className="bg-zinc-50 dark:bg-zinc-800/50 text-zinc-900 dark:text-zinc-50 font-medium border-b border-zinc-200 dark:border-zinc-800">
-                        <tr>
-                            <th className="px-6 py-4">ID Pedido</th>
-                            <th className="px-6 py-4">Cliente</th>
-                            <th className="px-6 py-4">Fecha</th>
-                            <th className="px-6 py-4">Total</th>
-                            <th className="px-6 py-4">Estado</th>
-                            <th className="px-6 py-4 text-right">Acciones</th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
-                        {orders.length === 0 ? (
-                            <tr>
-                                <td colSpan={6} className="px-6 py-12 text-center text-zinc-500">
-                                    No hay pedidos registrados para este filtro.
-                                </td>
-                            </tr>
-                        ) : (
-                            orders.map((order) => (
-                                <tr key={order.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
-                                    <td className="px-6 py-4 font-medium text-zinc-900 dark:text-white">
-                                        #{order.id.slice(0, 8).toUpperCase()}
-                                        <div className="text-xs text-zinc-400 font-mono mt-0.5">
-                                            {order.store === 'alsina' ? (
-                                                <span className="text-blue-600 dark:text-blue-400">Alsina</span>
-                                            ) : order.store === 'malabia' ? (
-                                                <span className="text-purple-600 dark:text-purple-400">Malabia</span>
-                                            ) : '-'}
-                                        </div>
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        {order.user?.name || "Invitado"}
-                                        <div className="text-xs text-zinc-400">{order.user?.email}</div>
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        {new Date(order.createdAt).toLocaleDateString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" })}
-                                        <div className="text-xs text-zinc-400">
-                                            {new Date(order.createdAt).toLocaleTimeString("es-AR", {
-                                                timeZone: "America/Argentina/Buenos_Aires",
-                                                hour: '2-digit',
-                                                minute: '2-digit'
-                                            })}
-                                        </div>
-                                    </td>
-                                    <td className="px-6 py-4 font-medium">
-                                        ${order.total.toNumber().toLocaleString('es-AR', { maximumFractionDigits: 0 })}
-                                    </td>
-                                    <td className="px-6 py-4">
-                                        <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium 
-                                            ${order.status === 'PENDING' ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400' : ''}
-                                            ${order.status === 'COMPLETED' ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : ''}
-                                            ${order.status === 'CANCELLED' ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' : ''}
-                                        `}>
-                                            {order.status === 'PENDING' ? 'Pendiente' : order.status}
-                                        </span>
-                                    </td>
-                                    <td className="px-6 py-4 text-right">
-                                        <div className="flex items-center justify-end gap-3">
-                                            <Link href={`/admin/orders/${order.id}`} className="text-zinc-500 hover:text-zinc-900 dark:hover:text-white transition-colors text-xs font-medium border border-zinc-200 dark:border-zinc-700 px-3 py-1.5 rounded-lg hover:bg-zinc-50 dark:hover:bg-zinc-800">
-                                                Ver Detalles
-                                            </Link>
-                                            <DeleteOrderButton orderId={order.id} />
-                                        </div>
-                                    </td>
-                                </tr>
-                            ))
-                        )}
-                    </tbody>
-                </table>
-            </div>
-        </div >
+            <OrdersTableClient orders={serializedOrders} />
+        </div>
     );
 }

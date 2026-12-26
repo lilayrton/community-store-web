@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import PageHeader from "@/components/admin/PageHeader";
 import {
@@ -14,6 +14,8 @@ import {
     Store,
     Pencil,
     CheckCircle2,
+    ChevronLeft,
+    ChevronRight,
 } from "lucide-react";
 
 export interface CustomerListItem {
@@ -37,9 +39,17 @@ interface CustomersClientProps {
     customers: CustomerListItem[];
 }
 
+const PAGE_SIZE = 40;
+
 export default function CustomersClient({ customers }: CustomersClientProps) {
     const [search, setSearch] = useState("");
     const [activeTab, setActiveTab] = useState<FilterTab>("all");
+    const [currentPage, setCurrentPage] = useState(1);
+
+    // Reset to page 1 whenever search or filter tab changes
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [search, activeTab]);
 
     const counts = useMemo(() => {
         let malabia = 0;
@@ -86,6 +96,21 @@ export default function CustomersClient({ customers }: CustomersClientProps) {
             );
         });
     }, [customers, search, activeTab]);
+
+    const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+    const safePage = Math.min(currentPage, totalPages);
+    const rangeStart = filtered.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
+    const rangeEnd = Math.min(safePage * PAGE_SIZE, filtered.length);
+
+    const paginatedCustomers = useMemo(() => {
+        const start = (safePage - 1) * PAGE_SIZE;
+        return filtered.slice(start, start + PAGE_SIZE);
+    }, [filtered, safePage]);
+
+    const goToPage = (page: number) => {
+        setCurrentPage(Math.max(1, Math.min(totalPages, page)));
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    };
 
     const getStoreBadge = (store: string) => {
         if (store === "malabia") {
@@ -291,7 +316,8 @@ export default function CustomersClient({ customers }: CustomersClientProps) {
                     </div>
                 </div>
 
-                <div className="overflow-x-auto">
+                {/* Desktop Table (md+) */}
+                <div className="hidden md:block overflow-x-auto">
                     <table className="w-full text-left text-sm whitespace-nowrap">
                         <thead>
                             <tr className="border-b border-zinc-200/70 dark:border-white/[0.06] bg-zinc-50/70 dark:bg-white/[0.02] font-mono text-[10px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
@@ -304,14 +330,14 @@ export default function CustomersClient({ customers }: CustomersClientProps) {
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-zinc-100/90 dark:divide-white/[0.05]">
-                            {filtered.length === 0 ? (
+                            {paginatedCustomers.length === 0 ? (
                                 <tr>
                                     <td colSpan={6} className="px-6 py-12 text-center text-zinc-500">
                                         No hay clientes que coincidan con este filtro.
                                     </td>
                                 </tr>
                             ) : (
-                                filtered.map((c) => {
+                                paginatedCustomers.map((c) => {
                                     const hasPhone = Boolean(c.phone && c.phone.trim());
                                     const hasGeo = c.lat !== null && c.lng !== null;
                                     return (
@@ -373,8 +399,111 @@ export default function CustomersClient({ customers }: CustomersClientProps) {
                     </table>
                 </div>
 
-                <div className="px-5 py-3 border-t border-zinc-200/70 dark:border-white/[0.06] bg-zinc-50/70 dark:bg-white/[0.02] font-mono text-xs text-zinc-500 dark:text-zinc-400">
-                    Mostrando {filtered.length} de {customers.length} clientes
+                {/* Mobile Cards (< md): Zero horizontal scroll */}
+                <div className="md:hidden divide-y divide-zinc-200/70 dark:divide-white/[0.06]">
+                    {paginatedCustomers.length === 0 ? (
+                        <div className="px-6 py-12 text-center text-sm text-zinc-500 dark:text-zinc-400">
+                            No hay clientes que coincidan con este filtro.
+                        </div>
+                    ) : (
+                        paginatedCustomers.map((c) => {
+                            const hasPhone = Boolean(c.phone && c.phone.trim());
+                            const hasGeo = c.lat !== null && c.lng !== null;
+                            return (
+                                <div key={`mobile-${c.id}`} className="p-4 space-y-3">
+                                    {/* Top Row: Name + Store Badge */}
+                                    <div className="flex items-start justify-between gap-2.5">
+                                        <div className="min-w-0">
+                                            <p className="font-semibold text-zinc-900 dark:text-white text-sm truncate">
+                                                {c.name}
+                                            </p>
+                                            <p className="text-xs text-zinc-400 truncate mt-0.5">
+                                                {c.email || "Sin email"}
+                                            </p>
+                                        </div>
+                                        <div className="shrink-0">{getStoreBadge(c.assignedStore)}</div>
+                                    </div>
+
+                                    {/* Phone & Address */}
+                                    <div className="space-y-2 text-xs">
+                                        <div>
+                                            {hasPhone ? (
+                                                <a
+                                                    href={`tel:${c.phone}`}
+                                                    className="inline-flex items-center gap-1.5 font-mono text-zinc-700 dark:text-zinc-300"
+                                                >
+                                                    <Phone className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                                                    <span>{c.phone}</span>
+                                                </a>
+                                            ) : (
+                                                <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-500/10 px-2.5 py-0.5 text-xs font-semibold text-rose-600 ring-1 ring-inset ring-rose-500/25 dark:text-rose-400">
+                                                    <PhoneOff className="w-3 h-3" />
+                                                    Sin teléfono
+                                                </span>
+                                            )}
+                                        </div>
+
+                                        <div className="flex items-start gap-1.5 text-zinc-600 dark:text-zinc-300">
+                                            {hasGeo ? (
+                                                <CheckCircle2 className="w-3.5 h-3.5 mt-0.5 shrink-0 text-emerald-500" />
+                                            ) : (
+                                                <MapPin className="w-3.5 h-3.5 mt-0.5 shrink-0 text-zinc-400" />
+                                            )}
+                                            <span className="break-words">
+                                                {c.formattedAddress || c.address || "Sin dirección"}
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    {/* Bottom Row: Orders Count + Edit CTA */}
+                                    <div className="flex items-center justify-between pt-2 border-t border-zinc-100 dark:border-white/[0.05]">
+                                        <span className="font-mono text-[11px] text-zinc-400">
+                                            {c.ordersCount} {c.ordersCount === 1 ? "pedido" : "pedidos"}
+                                        </span>
+                                        <Link
+                                            href={`/admin/customers/${c.id}`}
+                                            className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200/80 bg-white px-3.5 py-1.5 text-xs font-semibold text-zinc-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-200"
+                                        >
+                                            <Pencil size={12} />
+                                            Editar perfil
+                                        </Link>
+                                    </div>
+                                </div>
+                            );
+                        })
+                    )}
+                </div>
+
+                <div className="px-5 py-3.5 border-t border-zinc-200/70 dark:border-white/[0.06] bg-zinc-50/70 dark:bg-white/[0.02] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+                    <span className="font-mono text-zinc-500 dark:text-zinc-400">
+                        Mostrando {rangeStart}–{rangeEnd} de {filtered.length} clientes
+                    </span>
+
+                    {totalPages > 1 && (
+                        <div className="flex items-center gap-2">
+                            <button
+                                type="button"
+                                onClick={() => goToPage(safePage - 1)}
+                                disabled={safePage === 1}
+                                className="inline-flex items-center gap-1 rounded-lg border border-zinc-200/80 bg-white px-3 py-1.5 font-medium text-zinc-700 hover:border-indigo-500/30 hover:text-indigo-600 disabled:opacity-40 transition-colors dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-zinc-300"
+                            >
+                                <ChevronLeft size={14} />
+                                Anterior
+                            </button>
+                            <span className="font-mono text-zinc-500 dark:text-zinc-400 px-2">
+                                {safePage} / {totalPages}
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() => goToPage(safePage + 1)}
+                                disabled={safePage >= totalPages}
+                                className="inline-flex items-center gap-1 rounded-lg border border-zinc-200/80 bg-white px-3 py-1.5 font-medium text-zinc-700 hover:border-indigo-500/30 hover:text-indigo-600 disabled:opacity-40 transition-colors dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-zinc-300"
+                            >
+                                Siguiente
+                                <ChevronRight size={14} />
+                            </button>
+                        </div>
+                    )}
                 </div>
             </div>
         </div>

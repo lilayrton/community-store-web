@@ -23,6 +23,7 @@ import {
     Box,
     Sparkles,
     ExternalLink,
+    FileSpreadsheet,
 } from 'lucide-react';
 
 interface NavItem {
@@ -50,7 +51,14 @@ const storeItems: NavItem[] = [
 ];
 
 const salesItems: NavItem[] = [
-    { href: '/admin/orders', label: 'Pedidos', icon: ClipboardList },
+    { href: '/admin/orders', label: 'Pedidos', icon: ClipboardList, exact: true },
+    {
+        href: '/admin/orders/extraction',
+        label: 'Extracción',
+        subtitle: 'Listas por proveedor',
+        badge: 'Nuevo',
+        icon: FileSpreadsheet,
+    },
     { href: '/admin/order-statuses', label: 'Estados', icon: Activity },
     { href: '/admin/payments', label: 'Pagos', icon: CreditCard },
 ];
