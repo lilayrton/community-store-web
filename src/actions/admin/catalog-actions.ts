@@ -580,10 +580,11 @@ export async function updateProductDetails(id: string, data: Partial<CatalogProd
             updateData.packageQuantity = pkgQty;
             updateData.unitPrice = data.price / pkgQty;
         } else if (data.packageQuantity !== undefined) {
-            updateData.packageQuantity = data.packageQuantity;
+            const pkgQty = data.packageQuantity || 1;
+            updateData.packageQuantity = pkgQty;
             const current = await prisma.product.findUnique({ where: { id } });
             if (current) {
-                updateData.unitPrice = Number(current.price) / data.packageQuantity;
+                updateData.unitPrice = Number(current.price) / pkgQty;
             }
         }
 

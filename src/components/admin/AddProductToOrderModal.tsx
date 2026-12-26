@@ -31,7 +31,8 @@ export default function AddProductToOrderModal({ orderId, onClose, onWarning }: 
         if (!res.success) {
             alert(res.error);
         } else {
-            if (res.warning) onWarning(res.warning);
+            const warningMsg = 'warning' in res ? (res as { warning?: string }).warning : undefined;
+            if (warningMsg) onWarning(warningMsg);
             onClose(); // Close modal on success
         }
         setAddingId(null);

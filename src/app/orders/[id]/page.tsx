@@ -6,7 +6,7 @@ import { ArrowLeft, Package, Calendar, Clock, MapPin, Store, Truck, CreditCard }
 
 export const dynamic = 'force-dynamic';
 
-export default async function CustomerOrderDetailsPage({ params }: { params: { id: string } }) {
+export default async function CustomerOrderDetailsPage({ params }: { params: Promise<{ id: string }> }) {
     const sessionUser = await getCurrentUser();
     if (!sessionUser) {
         redirect("/login");

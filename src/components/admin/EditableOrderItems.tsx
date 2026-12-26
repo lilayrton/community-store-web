@@ -32,8 +32,9 @@ export default function EditableOrderItems({ orderId, items, initialTotal }: { o
         const result = await updateOrderItemQuantity(orderId, itemId, newQty);
         if (!result.success) {
             alert(result.error);
-        } else if (result.warning) {
-            setWarning(result.warning);
+        } else {
+            const warningMsg = 'warning' in result ? (result as { warning?: string }).warning : undefined;
+            if (warningMsg) setWarning(warningMsg);
         }
         
         setLoadingId(null);

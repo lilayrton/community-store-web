@@ -9,7 +9,7 @@ export async function getCheckoutProfile() {
 
     const user = await prisma.user.findUnique({
         where: { id: sessionUser.id },
-        select: { name: true, email: true, phone: true, address: true }
+        select: { name: true, email: true, phone: true, address: true, role: true }
     });
 
     if (!user) return null;
