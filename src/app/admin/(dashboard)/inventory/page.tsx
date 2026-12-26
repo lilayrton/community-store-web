@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { getInventoryProducts, searchInventoryProducts, searchUntrackedProducts, getQuinteroProducts, getUntrackedProducts, batchUpdateInventory, getStockHistory, createInventoryProducts, CatalogProduct, InventoryChange } from '@/actions/admin/catalog-actions';
 import { Search, Loader2, Save, PackageOpen, AlertCircle, TrendingUp, TrendingDown, RefreshCcw, History as HistoryIcon, User, Plus, X, ChevronDown } from 'lucide-react';
 import StockHistoryList from '@/components/admin/StockHistoryList';
@@ -31,8 +31,14 @@ export default function InventoryPage() {
         initialStock: 0
     });
 
-    // Debounced Search Effect (Only affects Catalog Results)
+    const hasMountedSearch = useRef(false);
+
+    // Debounced Search Effect (Only affects Catalog Results, skips duplicate mount fetch)
     useEffect(() => {
+        if (!hasMountedSearch.current) {
+            hasMountedSearch.current = true;
+            return;
+        }
         const timer = setTimeout(async () => {
             if (search.length >= 2) {
                 setIsUpdating("search");
@@ -40,8 +46,7 @@ export default function InventoryPage() {
                 setCatalogResults(results);
                 setIsUpdating(null);
             } else {
-                // If search is empty, reload default list (untracked)
-                const data = await getUntrackedProducts(500);
+                const data = await getUntrackedProducts(100);
                 setCatalogResults(data);
             }
         }, 300);
@@ -58,7 +63,7 @@ export default function InventoryPage() {
         setIsLoading(true);
         const [data, untrackedData, historyLog] = await Promise.all([
             getQuinteroProducts(),
-            getUntrackedProducts(500),
+            getUntrackedProducts(100),
             getStockHistory(20)
         ]);
         setQuinteroProducts(data); // Expecting only tracked items

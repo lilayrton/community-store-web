@@ -6,7 +6,18 @@ export const dynamic = "force-dynamic";
 export default async function CustomersPage() {
     const customers = await prisma.user.findMany({
         where: { role: "CUSTOMER" },
-        include: {
+        select: {
+            id: true,
+            name: true,
+            email: true,
+            phone: true,
+            address: true,
+            formattedAddress: true,
+            lat: true,
+            lng: true,
+            assignedStore: true,
+            isActive: true,
+            createdAt: true,
             _count: {
                 select: { orders: true },
             },

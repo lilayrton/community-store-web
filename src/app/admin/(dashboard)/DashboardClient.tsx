@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
     Store,
     ShoppingCart,
@@ -99,24 +99,32 @@ export default function DashboardClient({ initialStats, activeCycle, latestClose
     const [stats, setStats] = useState(initialStats);
     const [selectedInactive, setSelectedInactive] = useState<string[]>([]);
     const [isStoreSelectorOpen, setIsStoreSelectorOpen] = useState(false);
+    const [isSwitchingStore, setIsSwitchingStore] = useState(false);
+    const hasInitialMounted = useRef(false);
 
     useEffect(() => {
         setIsMounted(true);
     }, []);
 
     useEffect(() => {
+        // Skip redundant fetch on initial mount (SSR already loaded "alsina" stats)
+        if (!hasInitialMounted.current) {
+            hasInitialMounted.current = true;
+            return;
+        }
         async function fetchStats() {
+            setIsSwitchingStore(true);
             try {
                 const data = await getDashboardStats(selectedStore);
                 setStats(data);
             } catch (error) {
                 console.error("Failed to update stats:", error);
+            } finally {
+                setIsSwitchingStore(false);
             }
         }
-        if (isMounted) {
-            fetchStats();
-        }
-    }, [selectedStore, isMounted]);
+        fetchStats();
+    }, [selectedStore]);
 
     // Update initialStats if page reloads or prop changes (sync)
     useEffect(() => {

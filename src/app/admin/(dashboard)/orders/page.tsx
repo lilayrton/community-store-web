@@ -77,14 +77,23 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
         ...storeFilter
     };
 
-    // Fetch orders from database
+    // Fetch orders from database (select only rendered fields)
     const orders = await prisma.order.findMany({
         where,
         orderBy: { createdAt: 'desc' },
-        include: {
-            user: true, // to get customer name
-            items: true // to calculate items count if needed
-        }
+        select: {
+            id: true,
+            createdAt: true,
+            status: true,
+            total: true,
+            store: true,
+            user: {
+                select: {
+                    name: true,
+                    email: true,
+                },
+            },
+        },
     });
 
     return (

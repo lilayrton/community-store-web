@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import PageHeader from "@/components/admin/PageHeader";
 import {
     Search,
@@ -76,7 +76,14 @@ export default function ProductsPage() {
     const [activeCount, setActiveCount] = useState(0);
     const limit = 100;
 
+    const isFirstLoad = useRef(true);
+
     useEffect(() => {
+        if (isFirstLoad.current) {
+            isFirstLoad.current = false;
+            loadProducts(search, currentPage);
+            return;
+        }
         const timer = setTimeout(() => {
             loadProducts(search, currentPage);
         }, 250);
