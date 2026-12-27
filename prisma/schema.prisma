@@ -58,20 +58,22 @@ model Product {
 }
 
 model Order {
-  id        String   @id @default(cuid())
-  createdAt DateTime @default(now())
-  status    String   @default("PENDING") // PENDING, PREPARING, READY, COMPLETED, CANCELLED
-  total     Decimal
+  id             String   @id @default(cuid())
+  createdAt      DateTime @default(now())
+  status         String   @default("PENDING") // PENDING, PREPARING, READY, COMPLETED, CANCELLED
+  total          Decimal
+  deliveryMethod String   @default("pickup") // "pickup" or "delivery"
+  note           String?
   
   // Relations
-  userId    String?  // Optional for now (guest checkout support)
-  user      User?    @relation(fields: [userId], references: [id])
-  items     OrderItem[]
-  store     String   @default("alsina") // "alsina" or "malabia"
+  userId         String?  // Optional for now (guest checkout support)
+  user           User?    @relation(fields: [userId], references: [id])
+  items          OrderItem[]
+  store          String   @default("alsina") // "alsina" or "malabia"
   
   // Dynamic Cycle Relation
-  cycleId   String?
-  cycle     CommunityCycle? @relation(fields: [cycleId], references: [id])
+  cycleId        String?
+  cycle          CommunityCycle? @relation(fields: [cycleId], references: [id])
 }
 
 model CommunityCycle {

@@ -62,20 +62,45 @@ export default async function StorePage({ params }: { params: Promise<{ slug: st
         );
     }
 
-    // Fetch products and cloud cart in parallel
-    let products: PrismaProduct[] = [];
-    const [sessionUser, cloudCart] = await Promise.all([
+    // Fetch products, session, and cloud cart in parallel
+    const [sessionUser, cloudCart, products] = await Promise.all([
         getCurrentUser(),
         getUserCloudCart(),
-    ]);
-
-    try {
-        products = await prisma.product.findMany({
+        prisma.product.findMany({
             where: { isArchived: false },
             orderBy: { displayOrder: 'asc' }
+        }).catch((e) => {
+            console.error("CRITICAL ERROR fetching products:", e);
+            return [] as PrismaProduct[];
+        }),
+    ]);
+
+    // Fetch customer profile if logged in so they can confirm directly without re-entering data
+    let customerProfile: {
+        firstName: string;
+        lastName: string;
+        email: string;
+        phone: string;
+        address: string;
+        isAdmin: boolean;
+    } | null = null;
+
+    if (sessionUser) {
+        const dbUser = await prisma.user.findUnique({
+            where: { id: sessionUser.id },
+            select: { name: true, email: true, phone: true, address: true, formattedAddress: true, role: true },
         });
-    } catch (e) {
-        console.error("CRITICAL ERROR fetching products:", e);
+        if (dbUser) {
+            const nameParts = (dbUser.name || "").trim().split(/\s+/);
+            customerProfile = {
+                firstName: nameParts[0] || "",
+                lastName: nameParts.slice(1).join(" ") || "",
+                email: dbUser.email || "",
+                phone: dbUser.phone || "",
+                address: dbUser.formattedAddress || dbUser.address || "",
+                isAdmin: dbUser.role === "ADMIN",
+            };
+        }
     }
 
     // Serialize products for client (Decimal to number, filter fields)
@@ -94,6 +119,7 @@ export default async function StorePage({ params }: { params: Promise<{ slug: st
             storeName={store.name}
             activeCycleId={activeCycle.id}
             isLoggedIn={Boolean(sessionUser)}
+            customerProfile={customerProfile}
             initialCloudCart={cloudCart?.items ?? []}
             initialDeliveryMethod={cloudCart?.deliveryMethod}
         />

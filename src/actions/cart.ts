@@ -41,7 +41,6 @@ export async function saveUserCart(
             await prisma.cart.deleteMany({
                 where: { userId: user.id },
             });
-            revalidatePath("/");
             return { success: true, cleared: true };
         }
 
@@ -62,7 +61,6 @@ export async function saveUserCart(
             },
         });
 
-        revalidatePath("/");
         return { success: true };
     } catch (error) {
         console.error("Error saving user cart:", error);

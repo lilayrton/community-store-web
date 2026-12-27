@@ -26,6 +26,7 @@ export default function CheckoutPage() {
     const [isLoading, setIsLoading] = useState(false);
     const [isSuccess, setIsSuccess] = useState(false);
     const [isMounted, setIsMounted] = useState(false);
+    const [isLoadingData, setIsLoadingData] = useState(true);
     const [isAdmin, setIsAdmin] = useState(false);
     const [activeCycle, setActiveCycle] = useState<any>(null);
     const [storeStatus, setStoreStatus] = useState<{ name: string; isActive: boolean } | null>(null);
@@ -109,6 +110,8 @@ export default function CheckoutPage() {
                     address: profile.address || prev.address
                 }));
             }
+        }).finally(() => {
+            setIsLoadingData(false);
         });
     }, [slug, router, isSuccess]);
 
@@ -116,11 +119,7 @@ export default function CheckoutPage() {
         return cart.reduce((total, item) => total + (item.price * item.quantity), 0);
     }, [cart]);
 
-    const deliveryCost = useMemo(() => {
-        return deliveryMethod === "delivery" ? 1500 : 0;
-    }, [deliveryMethod]);
-
-    const finalTotal = cartTotal + deliveryCost;
+    const finalTotal = cartTotal;
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         setFormData({
@@ -153,7 +152,16 @@ export default function CheckoutPage() {
         setIsLoading(false);
     };
 
-    if (!isMounted) return null;
+    if (!isMounted || isLoadingData) {
+        return (
+            <div className="min-h-screen bg-[#f8f9fa] flex items-center justify-center p-4">
+                <div className="flex flex-col items-center gap-3 text-zinc-500">
+                    <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
+                    <p className="font-semibold text-sm">Cargando pedido...</p>
+                </div>
+            </div>
+        );
+    }
 
     if (!activeCycle && !isAdmin && !isSuccess) {
         return (
@@ -466,12 +474,8 @@ export default function CheckoutPage() {
                             <div className="p-6 bg-zinc-50 border-t border-zinc-200 space-y-4">
                                 <div className="space-y-2 text-base font-medium text-zinc-600">
                                     <div className="flex justify-between">
-                                        <span>Subtotal</span>
-                                        <span>${cartTotal.toLocaleString("es-AR")}</span>
-                                    </div>
-                                    <div className="flex justify-between text-blue-800">
-                                        <span>Envío ({deliveryMethod === 'delivery' ? 'Domicilio' : 'Retiro'})</span>
-                                        <span>{deliveryCost > 0 ? `$${deliveryCost.toLocaleString("es-AR")}` : 'Gratis'}</span>
+                                        <span>Entrega</span>
+                                        <span className="text-blue-800">{deliveryMethod === 'delivery' ? 'Envío a domicilio' : 'Retiro en local'}</span>
                                     </div>
                                 </div>
 

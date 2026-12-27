@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
+import { revalidatePath } from "next/cache";
 
 export async function getCheckoutProfile() {
     const sessionUser = await getCurrentUser();
@@ -42,6 +43,7 @@ type CustomerInfo = {
     address: string;
     deliveryMethod: string;
     store: string;
+    note?: string;
     targetCycleId?: string;
 };
 
@@ -105,34 +107,45 @@ export async function createOrder(cart: CartItem[], customer: CustomerInfo) {
                 validItems.push({ product, quantity: item.quantity, price: product.price });
             }
 
-            // 3. Find or Create User
-            let user = await tx.user.findUnique({
-                where: { email: customer.email }
-            });
+            // 3. Find or Create User (prefer logged-in sessionUser.id so username-only users work seamlessly)
+            let user = sessionUser
+                ? await tx.user.findUnique({ where: { id: sessionUser.id } })
+                : null;
+
+            if (!user && customer.email) {
+                user = await tx.user.findUnique({
+                    where: { email: customer.email }
+                });
+            }
+
+            const fullName = `${customer.firstName || ""} ${customer.lastName || ""}`.trim();
 
             if (!user) {
                 user = await tx.user.create({
                     data: {
-                        email: customer.email,
-                        name: `${customer.firstName} ${customer.lastName}`,
+                        email: customer.email || undefined,
+                        name: fullName || "Cliente",
                         password: "GUEST_PASSWORD_HASH",
                         role: "CUSTOMER",
-                        address: customer.address,
-                        phone: customer.phone
+                        address: customer.address || undefined,
+                        phone: customer.phone || undefined
                     }
                 });
             } else {
-                await tx.user.update({
-                    where: { id: user.id },
-                    data: {
-                        address: customer.address,
-                        phone: customer.phone,
-                        name: `${customer.firstName} ${customer.lastName}`
-                    }
-                });
+                const updateData: { address?: string; phone?: string; name?: string } = {};
+                if (customer.address?.trim()) updateData.address = customer.address.trim();
+                if (customer.phone?.trim()) updateData.phone = customer.phone.trim();
+                if (fullName) updateData.name = fullName;
+
+                if (Object.keys(updateData).length > 0) {
+                    await tx.user.update({
+                        where: { id: user.id },
+                        data: updateData
+                    });
+                }
             }
 
-            const finalTotal = customer.deliveryMethod === 'delivery' ? calculatedTotal + 1500 : calculatedTotal;
+            const finalTotal = calculatedTotal;
 
             // 4. Create Order
             const order = await tx.order.create({
@@ -140,6 +153,8 @@ export async function createOrder(cart: CartItem[], customer: CustomerInfo) {
                     userId: user.id,
                     total: finalTotal,
                     status: "PENDING",
+                    deliveryMethod: customer.deliveryMethod === "delivery" ? "delivery" : "pickup",
+                    note: customer.note?.trim() || null,
                     cycleId: cycleToLink.id, // Link to validated cycle
                     store: customer.store, // Pass the store
                     items: {
@@ -195,6 +210,8 @@ export async function createOrder(cart: CartItem[], customer: CustomerInfo) {
             return order;
         });
 
+        revalidatePath("/admin/orders");
+        revalidatePath("/account/orders");
         return { success: true, orderId: result.id };
 
     } catch (error: any) {

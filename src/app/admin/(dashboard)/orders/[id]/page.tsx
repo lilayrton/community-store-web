@@ -98,6 +98,22 @@ export default async function OrderDetailsPage({ params }: { params: Promise<{ i
                                 })}
                             </span>
                         </div>
+                        <div className="flex justify-between">
+                            <span>Entrega:</span>
+                            <span className="font-medium text-zinc-900 dark:text-zinc-200">
+                                {order.deliveryMethod === "delivery" ? "Delivery (Envío)" : "Retiro en local"}
+                            </span>
+                        </div>
+                        {order.note && (
+                            <div className="pt-2 border-t border-zinc-100 dark:border-zinc-800">
+                                <span className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1">
+                                    Nota del cliente
+                                </span>
+                                <p className="text-zinc-800 dark:text-zinc-200 bg-amber-50 dark:bg-amber-900/20 border border-amber-200/70 dark:border-amber-800/40 rounded-lg p-2.5 text-sm">
+                                    {order.note}
+                                </p>
+                            </div>
+                        )}
                         <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800 mt-3">
                             <StoreSwitcher orderId={order.id} currentStore={order.store} />
                         </div>
