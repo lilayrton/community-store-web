@@ -134,6 +134,17 @@ model CatalogDraft {
   updatedAt DateTime @updatedAt
 }
 
+model ProviderCatalogSnapshot {
+  id         String   @id @default(cuid())
+  provider   String
+  cycleName  String?
+  productIds Json     // Ordered array of product IDs published for this provider
+  itemCount  Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  @@index([provider, createdAt(sort: Desc)])
+}
+
 model Store {
   id        String   @id @default(cuid())
   slug      String   @unique // e.g., "malabia", "alsina"

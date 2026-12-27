@@ -350,13 +350,16 @@ export async function publishCatalog(products: CatalogProduct[]) {
                 data: { isArchived: true }
             });
 
-            // 2. Process all products in the list to maintain their order
+            // 2. Process all products in the list to maintain their order & collect active IDs per provider
+            const providerActiveIds = new Map<string, string[]>();
+
             for (let i = 0; i < products.length; i++) {
                 const p = products[i];
                 const isNew = p.id.startsWith("MANUAL-");
+                let savedId = p.id;
 
                 if (isNew) {
-                    await tx.product.create({
+                    const created = await tx.product.create({
                         data: {
                             name: p.name,
                             price: p.price,
@@ -372,10 +375,12 @@ export async function publishCatalog(products: CatalogProduct[]) {
                             displayOrder: i // Maintain order
                         }
                     });
+                    savedId = created.id;
                 } else {
                     await tx.product.update({
                         where: { id: p.id },
                         data: {
+                            name: p.name,
                             price: p.price,
                             unitPrice: p.unitPrice,
                             packageType: p.packageType,
@@ -387,6 +392,33 @@ export async function publishCatalog(products: CatalogProduct[]) {
                         }
                     });
                 }
+
+                if (p.isActive && p.provider && p.provider.trim()) {
+                    const prov = p.provider.trim();
+                    const list = providerActiveIds.get(prov) || [];
+                    list.push(savedId);
+                    providerActiveIds.set(prov, list);
+                }
+            }
+
+            // 3. Persist per-provider catalog snapshot so any provider block can be re-imported later
+            if (providerActiveIds.size > 0) {
+                const activeCycle = await tx.communityCycle.findFirst({
+                    where: { status: "OPEN" },
+                    select: { name: true },
+                    orderBy: { createdAt: "desc" }
+                });
+
+                const snapshotRows = Array.from(providerActiveIds.entries()).map(([provider, ids]) => ({
+                    provider,
+                    cycleName: activeCycle?.name || null,
+                    productIds: ids,
+                    itemCount: ids.length
+                }));
+
+                await tx.providerCatalogSnapshot.createMany({
+                    data: snapshotRows
+                });
             }
 
             return { success: true, count: products.length };

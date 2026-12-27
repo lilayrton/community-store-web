@@ -14,6 +14,7 @@ import {
     Layers,
     CheckCircle2,
     Play,
+    Upload,
 } from "lucide-react";
 import PageHeader from "@/components/admin/PageHeader";
 import {
@@ -21,16 +22,20 @@ import {
     publishCatalog,
     getRecentCycles,
     getQuinteroProducts,
-    getComu3Products,
     clearCatalogDraft,
     getActiveCatalogProducts,
     CatalogProduct,
 } from "@/actions/admin/catalog-actions";
+import {
+    listCsvFilesInListas,
+    importMenuCsvFromListas,
+    importMenuCsvContent,
+} from "@/actions/admin/csv-import-actions";
 import { getActiveCycle, openCycle } from "@/actions/admin/cycle-actions";
 import CatalogEditor from "@/components/admin/CatalogEditor";
 
 type Step = "source" | "editor" | "summary";
-type SourceType = number | "blank" | "quintero" | "comu3" | "active";
+type SourceType = number | "blank" | "quintero" | "active" | string;
 
 export default function ProductSetupPage() {
     const router = useRouter();
@@ -41,6 +46,7 @@ export default function ProductSetupPage() {
     const [isPublishing, setIsPublishing] = useState(false);
     const [recentCycles, setRecentCycles] = useState<any[]>([]);
     const [loadingCycles, setLoadingCycles] = useState(true);
+    const [csvFiles, setCsvFiles] = useState<string[]>([]);
 
     // Post-publish modal to immediately open a new community cycle if closed
     const [postPublishInfo, setPostPublishInfo] = useState<{ count: number } | null>(null);
@@ -49,8 +55,9 @@ export default function ProductSetupPage() {
     const [openCycleError, setOpenCycleError] = useState<string | null>(null);
 
     useEffect(() => {
-        getRecentCycles().then((data) => {
-            setRecentCycles(data);
+        Promise.all([getRecentCycles(), listCsvFilesInListas()]).then(([cycles, files]) => {
+            setRecentCycles(cycles);
+            setCsvFiles(files);
             setLoadingCycles(false);
         });
     }, []);
@@ -64,10 +71,12 @@ export default function ProductSetupPage() {
                 fetchedProducts = [];
             } else if (source === "quintero") {
                 fetchedProducts = await getQuinteroProducts();
-            } else if (source === "comu3") {
-                fetchedProducts = await getComu3Products();
             } else if (source === "active") {
                 fetchedProducts = await getActiveCatalogProducts();
+            } else if (typeof source === "string" && source.startsWith("csv:")) {
+                const filename = source.slice(4);
+                const res = await importMenuCsvFromListas(filename);
+                fetchedProducts = res.products;
             } else {
                 fetchedProducts = await getProductsFromCycle(source as number);
             }
@@ -79,6 +88,30 @@ export default function ProductSetupPage() {
         } finally {
             setLoading(false);
             setLoadingSource(null);
+        }
+    };
+
+    const handleUploadCsv = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        setLoading(true);
+        setLoadingSource("upload-csv");
+        try {
+            const text = await file.text();
+            const res = await importMenuCsvContent(text);
+            if (res.products.length === 0) {
+                alert("No se encontraron productos válidos en ese CSV.");
+                return;
+            }
+            setProducts(res.products);
+            setStep("editor");
+        } catch (error) {
+            console.error(error);
+            alert("Error al leer el archivo CSV.");
+        } finally {
+            setLoading(false);
+            setLoadingSource(null);
+            e.target.value = "";
         }
     };
 
@@ -312,31 +345,87 @@ export default function ProductSetupPage() {
                                     </div>
                                 </button>
 
-                                {/* Import Comu 3 */}
-                                <button
-                                    type="button"
-                                    onClick={() => handleSourceSelect("comu3")}
-                                    disabled={loading}
-                                    className="premium-card group rounded-2xl p-5 text-left flex items-start gap-4 disabled:opacity-50"
-                                >
+                                {/* Upload any CSV */}
+                                <label className="premium-card group rounded-2xl p-5 text-left flex items-start gap-4 cursor-pointer">
+                                    <input
+                                        type="file"
+                                        accept=".csv,text/csv"
+                                        onChange={handleUploadCsv}
+                                        disabled={loading}
+                                        className="hidden"
+                                    />
                                     <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-500/10 text-sky-600 ring-1 ring-inset ring-sky-500/20 dark:text-sky-400 transition-transform group-hover:scale-105">
-                                        {loadingSource === "comu3" ? (
+                                        {loadingSource === "upload-csv" ? (
                                             <Loader2 size={20} className="animate-spin" />
                                         ) : (
-                                            <FileSpreadsheet size={20} />
+                                            <Upload size={20} />
                                         )}
                                     </div>
                                     <div className="min-w-0">
                                         <h3 className="font-display font-bold text-zinc-900 dark:text-white">
-                                            Importar comu -3.csv
+                                            Subir archivo CSV
                                         </h3>
                                         <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
-                                            Traer productos desde la lista CSV externa respetando su orden.
+                                            Cargá cualquier lista CSV (detecta empaques y recuerda proveedores ya asignados).
                                         </p>
                                     </div>
-                                </button>
+                                </label>
                             </div>
                         </section>
+
+                        {/* Local CSVs in listas/ folder */}
+                        {csvFiles.length > 0 && (
+                            <section className="animate-fade-up stagger-3 space-y-4">
+                                <div className="flex items-center justify-between">
+                                    <h2 className="font-display text-lg font-bold text-zinc-900 dark:text-white flex items-center gap-2">
+                                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400">
+                                            <FileSpreadsheet size={15} />
+                                        </span>
+                                        Listas CSV en carpeta <span className="font-mono text-sm text-zinc-400">listas/</span>
+                                    </h2>
+                                    <span className="font-mono text-[11px] text-zinc-400">
+                                        Mantiene proveedores ya asignados
+                                    </span>
+                                </div>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                                    {csvFiles.map((file) => {
+                                        const sourceKey = `csv:${file}`;
+                                        return (
+                                            <button
+                                                key={file}
+                                                type="button"
+                                                onClick={() => handleSourceSelect(sourceKey)}
+                                                disabled={loading}
+                                                className="premium-card group rounded-2xl p-4 text-left flex items-center justify-between gap-3 disabled:opacity-50"
+                                            >
+                                                <div className="flex items-center gap-3 min-w-0">
+                                                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400">
+                                                        {loadingSource === sourceKey ? (
+                                                            <Loader2 size={18} className="animate-spin" />
+                                                        ) : (
+                                                            <FileSpreadsheet size={18} />
+                                                        )}
+                                                    </div>
+                                                    <div className="min-w-0">
+                                                        <p className="font-semibold text-sm text-zinc-900 dark:text-white truncate">
+                                                            {file}
+                                                        </p>
+                                                        <p className="text-[11px] text-zinc-400">
+                                                            Cargar al lienzo del editor
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                                <ChevronRight
+                                                    size={16}
+                                                    className="shrink-0 text-zinc-400 group-hover:text-indigo-500 group-hover:translate-x-0.5 transition-all"
+                                                />
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </section>
+                        )}
                     </div>
                 </>
             )}

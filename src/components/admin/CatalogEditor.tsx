@@ -1,8 +1,10 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { CatalogProduct, searchProducts, getQuinteroProducts, saveCatalogDraft, getCatalogDraft, clearCatalogDraft } from "@/actions/admin/catalog-actions";
-import { Search, Save, Package, Plus, X, Loader2, Copy, RotateCcw, ChevronDown, PackageOpen, ChevronUp, GripVertical, MoreVertical, Trash2, FolderPlus, ChevronRight } from "lucide-react";
+import { Search, Save, Package, Plus, X, Loader2, Copy, RotateCcw, ChevronDown, PackageOpen, ChevronUp, GripVertical, MoreVertical, Trash2, FolderPlus, ChevronRight, PackagePlus } from "lucide-react";
+import ImportProviderModal from "@/components/admin/ImportProviderModal";
 
 interface CatalogEditorProps {
     initialProducts: CatalogProduct[];
@@ -19,6 +21,7 @@ export default function CatalogEditor({ initialProducts, onPublish, onBack }: Ca
     const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
     const [availableProviders, setAvailableProviders] = useState<string[]>(['Quintero', 'Sin Asignar']);
     const [isGroupModalOpen, setIsGroupModalOpen] = useState(false);
+    const [isImportProviderModalOpen, setIsImportProviderModalOpen] = useState(false);
     const [newGroupName, setNewGroupName] = useState("");
     const [activeProviderForNew, setActiveProviderForNew] = useState<string>('Sin Asignar');
     const [isDestinoDropdownOpen, setIsDestinoDropdownOpen] = useState(false);
@@ -489,7 +492,7 @@ export default function CatalogEditor({ initialProducts, onPublish, onBack }: Ca
     };
 
     return (
-        <div className="space-y-6 pb-24 md:pb-0 animate-fade-up">
+        <div className="space-y-6 pb-24 md:pb-0">
             {/* Header & Toolbars */}
             <div className="flex flex-col gap-4">
                 <div className="flex items-center justify-between gap-3 border-b border-zinc-200/70 pb-4 dark:border-white/[0.06]">
@@ -515,8 +518,8 @@ export default function CatalogEditor({ initialProducts, onPublish, onBack }: Ca
                 </div>
 
                 {/* Sticky Glass Toolbar */}
-                <div className="sticky top-2 z-20 flex gap-2 items-center rounded-2xl border border-zinc-200/80 bg-white/90 p-2.5 shadow-sm backdrop-blur-xl dark:border-white/[0.08] dark:bg-[#0f111a]/90">
-                    <div className="flex-1 relative">
+                <div className="sticky top-2 z-30 flex flex-wrap gap-2 items-center rounded-2xl border border-zinc-200/80 bg-white/95 p-2.5 shadow-sm backdrop-blur-xl dark:border-white/[0.08] dark:bg-[#0f111a]/95">
+                    <div className="flex-1 min-w-[200px] relative">
                         <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" size={16} />
                         <input
                             type="text"
@@ -570,6 +573,9 @@ export default function CatalogEditor({ initialProducts, onPublish, onBack }: Ca
                                 <button onClick={() => { setIsGroupModalOpen(true); setIsMobileMenuOpen(false); }} className="flex items-center gap-2 p-2 rounded-lg hover:bg-orange-100 dark:hover:bg-orange-900/30 text-sm text-orange-700 dark:text-orange-300 font-medium w-full text-left">
                                     <FolderPlus size={16} /> Crear proveedor
                                 </button>
+                                <button onClick={() => { setIsImportProviderModalOpen(true); setIsMobileMenuOpen(false); }} className="flex items-center gap-2 p-2 rounded-lg hover:bg-indigo-100 dark:hover:bg-indigo-900/30 text-sm text-indigo-700 dark:text-indigo-300 font-medium w-full text-left">
+                                    <PackagePlus size={16} /> Importar proveedor
+                                </button>
                                 <div className="h-px w-full bg-zinc-200 dark:bg-zinc-700 my-1" />
                                 <button onClick={() => { handleImportQuintero(); setIsMobileMenuOpen(false); }} disabled={loadingQuintero} className="flex items-center gap-2 p-2 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900/30 text-sm text-blue-700 dark:text-blue-300 w-full text-left">
                                     <Package size={16} /> Quintero
@@ -585,30 +591,33 @@ export default function CatalogEditor({ initialProducts, onPublish, onBack }: Ca
                         )}
                     </div>
 
-                    <div className="hidden md:flex gap-2 items-center">
-                        <button onClick={() => setIsAddModalOpen(true)} className="flex items-center gap-2 px-3 py-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 rounded-lg text-sm font-medium transition-colors">
-                            <Search size={16} />
+                    <div className="hidden md:flex flex-wrap gap-2 items-center">
+                        <button type="button" onClick={() => setIsAddModalOpen(true)} className="shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3 py-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 rounded-xl text-xs font-semibold transition-colors">
+                            <Search size={15} />
                             Buscar
                         </button>
-                        <button onClick={() => setIsManualModalOpen(true)} className="flex items-center gap-2 px-3 py-2 bg-purple-50 dark:bg-purple-900/20 text-purple-700 dark:text-purple-300 hover:bg-purple-100 dark:hover:bg-purple-900/40 rounded-lg text-sm font-bold border border-purple-200 dark:border-purple-800 transition-colors">
-                            <Plus size={16} />
+                        <button type="button" onClick={() => setIsManualModalOpen(true)} className="shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3 py-2 bg-purple-50 dark:bg-purple-900/20 text-purple-700 dark:text-purple-300 hover:bg-purple-100 dark:hover:bg-purple-900/40 rounded-xl text-xs font-bold border border-purple-200 dark:border-purple-800 transition-colors">
+                            <Plus size={15} />
                             Crear
                         </button>
-                        <button onClick={() => setIsGroupModalOpen(true)} className="flex items-center gap-2 px-3 py-2 bg-orange-50 dark:bg-orange-900/20 text-orange-700 dark:text-orange-300 hover:bg-orange-100 dark:hover:bg-orange-900/40 rounded-lg text-sm font-bold border border-orange-200 dark:border-orange-800 transition-colors">
-                            <FolderPlus size={16} />
+                        <button type="button" onClick={() => setIsGroupModalOpen(true)} className="shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3 py-2 bg-orange-50 dark:bg-orange-900/20 text-orange-700 dark:text-orange-300 hover:bg-orange-100 dark:hover:bg-orange-900/40 rounded-xl text-xs font-bold border border-orange-200 dark:border-orange-800 transition-colors">
+                            <FolderPlus size={15} />
                             Proveedor
                         </button>
-
-                        <div className="h-6 w-px bg-zinc-200 dark:bg-zinc-700 mx-1" />
+                        <button type="button" onClick={() => setIsImportProviderModalOpen(true)} className="shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3 py-2 bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-500/25 rounded-xl text-xs font-bold border border-indigo-200 dark:border-indigo-500/30 transition-colors">
+                            <PackagePlus size={15} />
+                            Importar Proveedor
+                        </button>
 
                         {/* Selector Destino Nuevos */}
-                        <div className="relative">
+                        <div className="relative shrink-0">
                             <button 
+                                type="button"
                                 onClick={() => setIsDestinoDropdownOpen(!isDestinoDropdownOpen)}
-                                className="flex items-center gap-2 bg-zinc-100 dark:bg-zinc-800/80 px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 shadow-inner hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
+                                className="whitespace-nowrap flex items-center gap-1.5 bg-zinc-100 dark:bg-zinc-800/80 px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
                             >
                                 <span className="text-[10px] font-black text-zinc-500 uppercase tracking-wider">Destino:</span>
-                                <span className="text-xs font-bold text-zinc-800 dark:text-zinc-200 truncate max-w-[120px]">{activeProviderForNew}</span>
+                                <span className="text-xs font-bold text-zinc-800 dark:text-zinc-200 truncate max-w-[110px]">{activeProviderForNew}</span>
                                 <ChevronDown size={14} className="text-zinc-400" />
                             </button>
 
@@ -634,28 +643,20 @@ export default function CatalogEditor({ initialProducts, onPublish, onBack }: Ca
                             )}
                         </div>
 
-                        <div className="h-6 w-px bg-zinc-200 dark:bg-zinc-700 mx-1" />
-                        
-                        <button onClick={handleImportQuintero} disabled={loadingQuintero} className="flex items-center gap-2 px-3 py-2 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 rounded-lg text-sm font-medium transition-colors disabled:opacity-50">
-                            {loadingQuintero ? <Loader2 className="animate-spin" size={16} /> : <Package size={16} />}
+                        <button type="button" onClick={handleImportQuintero} disabled={loadingQuintero} className="shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3 py-2 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 rounded-xl text-xs font-semibold transition-colors disabled:opacity-50">
+                            {loadingQuintero ? <Loader2 className="animate-spin" size={15} /> : <Package size={15} />}
                             Quintero
                         </button>
 
-                        <button onClick={handleResetDraft} className="p-2 text-zinc-500 hover:text-red-500 hover:bg-red-50 dark:text-zinc-400 dark:hover:text-red-400 dark:hover:bg-red-900/20 rounded-lg transition-colors" title="Reiniciar todo (Borrar progreso)">
-                            <RotateCcw size={16} />
+                        <button type="button" onClick={handleResetDraft} className="shrink-0 p-2 text-zinc-500 hover:text-red-500 hover:bg-red-50 dark:text-zinc-400 dark:hover:text-red-400 dark:hover:bg-red-900/20 rounded-xl transition-colors" title="Reiniciar todo (Borrar progreso)">
+                            <RotateCcw size={15} />
                         </button>
 
-                        <div className="h-6 w-px bg-zinc-200 dark:bg-zinc-700 mx-1" />
-
-                        <div className="mr-2 text-sm text-zinc-500">
-                            <span className="font-bold text-zinc-900 dark:text-zinc-100">{activeCount}</span> activos
-                        </div>
-
-                        <button onClick={handleCopyList} className="p-2 mr-2 text-zinc-500 hover:text-blue-600 hover:bg-blue-50 dark:text-zinc-400 dark:hover:text-blue-400 dark:hover:bg-blue-900/20 rounded-lg transition-colors" title="Copiar Lista para WhatsApp">
-                            <Copy size={20} />
+                        <button type="button" onClick={handleCopyList} className="shrink-0 p-2 text-zinc-500 hover:text-indigo-600 hover:bg-indigo-50 dark:text-zinc-400 dark:hover:text-indigo-300 dark:hover:bg-indigo-500/15 rounded-xl transition-colors" title="Copiar Lista para WhatsApp">
+                            <Copy size={16} />
                         </button>
 
-                        <button onClick={() => onPublish(getSortedProductsToPublish())} className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white rounded-xl font-semibold transition-all hover:-translate-y-0.5 shadow-md shadow-indigo-500/25 text-sm active:scale-[0.98]">
+                        <button type="button" onClick={() => onPublish(getSortedProductsToPublish())} className="shrink-0 whitespace-nowrap flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white rounded-xl font-semibold transition-all hover:-translate-y-0.5 shadow-md shadow-indigo-500/25 text-xs active:scale-[0.98]">
                             <Save size={15} />
                             Guardar Catálogo
                         </button>
@@ -769,6 +770,7 @@ export default function CatalogEditor({ initialProducts, onPublish, onBack }: Ca
                                                                         <option value="Unidad">Uni</option>
                                                                         <option value="Fraccion">Frac</option>
                                                                         <option value="Display">Disp</option>
+                                                                        <option value="Tira">Tira</option>
                                                                         <option value="Bolsa">Bol</option>
                                                                         <option value="Caja">Caja</option>
                                                                         <option value="Carton">Cart</option>
@@ -862,6 +864,7 @@ export default function CatalogEditor({ initialProducts, onPublish, onBack }: Ca
                                                                 <option value="Unidad">Unidad</option>
                                                                 <option value="Fraccion">Fracción</option>
                                                                 <option value="Display">Display</option>
+                                                                <option value="Tira">Tira</option>
                                                                 <option value="Bolsa">Bolsa</option>
                                                                 <option value="Caja">Caja</option>
                                                                 <option value="Carton">Cartón</option>
@@ -895,7 +898,7 @@ export default function CatalogEditor({ initialProducts, onPublish, onBack }: Ca
                                                         <div className="text-xs text-zinc-500 flex flex-col">
                                                             <span className="uppercase tracking-wider font-bold opacity-70">Unitario</span>
                                                             <span className="font-mono mt-0.5 text-zinc-400">
-                                                                {product.unitPrice ? `${product.unitPrice.toLocaleString('es-AR', {minimumFractionDigits: product.unitPrice % 1 === 0 ? 0 : 2, maximumFractionDigits: 2})}` : '—'}
+                                                                {product.unitPrice ? `$${product.unitPrice.toLocaleString('es-AR', { maximumFractionDigits: 0 })}` : '—'}
                                                             </span>
                                                         </div>
                                                         <div className="text-right">
@@ -922,147 +925,174 @@ export default function CatalogEditor({ initialProducts, onPublish, onBack }: Ca
                 )}
             </div>
 
-            {/* Quintero Import Confirmation Modal */}
-            {isImportConfirmOpen && (
-                <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in duration-200">
-                    <div className="bg-white dark:bg-zinc-900 rounded-xl shadow-2xl w-full max-w-sm overflow-hidden border border-zinc-200 dark:border-zinc-800 p-6 text-center">
-                        <div className="mx-auto w-12 h-12 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-full flex items-center justify-center mb-4">
-                            <PackageOpen size={24} />
-                        </div>
-                        <h3 className="font-bold text-lg text-zinc-900 dark:text-zinc-100 mb-2">¿Importar Quintero?</h3>
-                        <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-6">Agregarás automáticamente los productos bajo stock trackeado al panel. Se clasificarán en "Quintero".</p>
-                        <div className="flex gap-3 w-full">
-                            <button onClick={() => setIsImportConfirmOpen(false)} className="flex-1 px-4 py-2 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 font-medium rounded-lg transition-colors">Cancelar</button>
-                            <button onClick={executeImportQuintero} className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow transition-colors">Importar</button>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* Create Provider Modal */}
-            {isGroupModalOpen && (
-                <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in duration-200">
-                    <div className="bg-white dark:bg-zinc-900 rounded-xl shadow-2xl w-full max-w-md overflow-hidden border border-zinc-200 p-6">
-                        <div className="flex justify-between items-center mb-4">
-                            <h3 className="font-bold text-lg text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-                                <FolderPlus size={20} className="text-orange-500"/> Nuevo Proveedor
-                            </h3>
-                            <button onClick={() => setIsGroupModalOpen(false)} className="text-zinc-400 hover:text-zinc-900"><X size={20} /></button>
-                        </div>
-                        <input type="text" autoFocus placeholder="Ej: Verdulería Juan" value={newGroupName} onChange={(e) => setNewGroupName(e.target.value)} className="w-full px-4 py-2 border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 rounded-lg focus:ring-2 focus:ring-orange-500 mb-4 outline-none" />
-                        <div className="flex justify-end gap-2">
-                            <button onClick={() => setIsGroupModalOpen(false)} className="px-4 py-2 text-zinc-500 hover:text-zinc-900 font-medium">Cancelar</button>
-                            <button onClick={handleCreateGroup} disabled={!newGroupName.trim()} className="px-4 py-2 bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white rounded-lg font-bold">Crear Proveedor</button>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* Add Product Modal */}
-            {isAddModalOpen && (
-                <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in duration-200">
-                    <div className="bg-white dark:bg-zinc-900 rounded-xl shadow-2xl w-full max-w-2xl overflow-hidden border border-zinc-200 dark:border-zinc-800 flex flex-col max-h-[80vh]">
-                        <div className="flex items-center gap-3 p-4 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50">
-                            <Search className="text-zinc-400" size={20} />
-                            <input autoFocus type="text" placeholder="Buscar producto para agregar..." value={productSearch} onChange={(e) => handleSearchProducts(e.target.value)} className="flex-1 bg-transparent border-none focus:ring-0 outline-none text-zinc-900 dark:text-white placeholder:text-zinc-400 text-lg" />
-                            <div className="w-5">{isSearching && <Loader2 className="animate-spin text-blue-500" size={20} />}</div>
-                            <button onClick={() => setIsAddModalOpen(false)} className="p-2 text-zinc-400 hover:text-zinc-900 dark:hover:text-white rounded-lg transition-colors"><X size={24} /></button>
-                        </div>
-                        <div className="overflow-y-auto flex-1 p-2 bg-zinc-50/50 dark:bg-zinc-900/50">
-                            {searchResults.length > 0 ? (
-                                <ul className="space-y-1">
-                                    {searchResults.map((result) => (
-                                        <li key={result.id} className="flex items-center justify-between p-3 hover:bg-white dark:hover:bg-zinc-800 rounded-lg cursor-pointer border border-transparent hover:border-zinc-200 dark:hover:border-zinc-700 transition-all" onClick={() => handleAddProduct(result)}>
-                                            <div className="pr-4">
-                                                <div className="font-bold text-zinc-900 dark:text-zinc-100">{result.name}</div>
-                                                <div className="text-xs text-zinc-500 flex gap-2"><span className="px-1.5 py-0.5 bg-zinc-100 dark:bg-zinc-800 rounded text-zinc-600">{result.category}</span><span className="font-mono">ID: {result.id.substring(0, 8)}</span></div>
-                                            </div>
-                                            <button className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/40 rounded-lg font-medium text-sm transition-colors border border-blue-200/50 dark:border-blue-800/50"><Plus size={16} />Agregar</button>
-                                        </li>
-                                    ))}
-                                </ul>
-                            ) : productSearch.length > 0 ? (
-                                <div className="text-center p-12 text-zinc-500 flex flex-col items-center">
-                                    <Package size={48} className="text-zinc-300 dark:text-zinc-700 mb-4" />
-                                    <p>No hay resultados para "{productSearch}"</p>
-                                    <button onClick={() => { setIsAddModalOpen(false); setIsManualModalOpen(true); setManualProduct(prev => ({ ...prev, name: productSearch })); }} className="mt-4 px-4 py-2 bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 font-bold rounded-lg text-sm transition-colors hover:scale-105">Crear "{productSearch}" manualmente</button>
-                                </div>
-                            ) : null}
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* Create Manual Product Modal */}
-            {isManualModalOpen && (
-                <div className="fixed inset-0 bg-black/50 z-[60] flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in duration-200">
-                    <div className="bg-white dark:bg-zinc-900 rounded-xl shadow-2xl w-full max-w-lg overflow-hidden border border-zinc-200 dark:border-zinc-800">
-                        <div className="flex items-center justify-between p-4 border-b border-zinc-200 dark:border-zinc-800 bg-purple-50 dark:bg-purple-900/10">
-                            <h2 className="font-black text-lg text-purple-900 dark:text-purple-100 flex items-center gap-2"><Plus size={20} className="text-purple-600" />Crear Producto Manual</h2>
-                            <button onClick={() => setIsManualModalOpen(false)} className="text-purple-400 hover:text-purple-900 dark:hover:text-purple-200"><X size={20} /></button>
-                        </div>
-                        <div className="p-4 space-y-4 max-h-[70vh] overflow-y-auto">
-                            <div>
-                                <label className="block text-xs font-bold text-zinc-500 mb-1">Nombre del Producto *</label>
-                                <input type="text" value={manualProduct.name} onChange={e => setManualProduct({ ...manualProduct, name: e.target.value })} placeholder="Ej: Jabón Ala Matic" className="w-full px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:ring-2 focus:ring-purple-500 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 outline-none" />
+            {/* Modals rendered via Portal into document.body so they always center in viewport */}
+            {typeof document !== "undefined" &&
+                isImportConfirmOpen &&
+                createPortal(
+                    <div className="fixed inset-0 bg-black/60 z-[100] flex items-center justify-center p-4 backdrop-blur-xs">
+                        <div className="animate-fade-up bg-white dark:bg-[#11131d] rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden border border-zinc-200/80 dark:border-white/10 p-6 text-center">
+                            <div className="mx-auto w-12 h-12 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 rounded-2xl flex items-center justify-center mb-4">
+                                <PackageOpen size={24} />
                             </div>
-                            <div className="grid grid-cols-2 gap-4">
-                                <div>
-                                    <label className="block text-xs font-bold text-zinc-500 mb-1">Categoría</label>
-                                    <select value={manualProduct.category} onChange={e => setManualProduct({ ...manualProduct, category: e.target.value })} className="w-full px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 outline-none">
-                                        <option value="General">General</option>
-                                        <option value="Limpieza">Limpieza</option>
-                                        <option value="Almacén">Almacén</option>
-                                        <option value="Bebidas">Bebidas</option>
-                                        <option value="Frescos">Frescos</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label className="block text-xs font-bold text-zinc-500 mb-1">Precio Venta (Opcional)</label>
-                                    <div className="relative">
-                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400">$</span>
-                                        <input type="number" value={manualProduct.price} onChange={e => setManualProduct({ ...manualProduct, price: e.target.value })} className="w-full pl-7 pr-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-lg bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 outline-none" />
-                                    </div>
-                                </div>
+                            <h3 className="font-display font-bold text-lg text-zinc-900 dark:text-white mb-2">¿Importar Quintero?</h3>
+                            <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-6">Agregarás automáticamente los productos bajo stock trackeado al panel. Se clasificarán en "Quintero".</p>
+                            <div className="flex gap-3 w-full">
+                                <button type="button" onClick={() => setIsImportConfirmOpen(false)} className="flex-1 px-4 py-2.5 bg-zinc-100 dark:bg-white/[0.06] hover:bg-zinc-200 dark:hover:bg-white/10 text-zinc-700 dark:text-zinc-200 font-semibold rounded-xl transition-colors text-sm">Cancelar</button>
+                                <button type="button" onClick={executeImportQuintero} className="flex-1 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold rounded-xl shadow transition-colors text-sm">Importar</button>
                             </div>
-                            <div className="grid grid-cols-2 gap-4 bg-zinc-50 dark:bg-zinc-800/50 p-3 rounded-lg border border-zinc-100 dark:border-zinc-700">
-                                <div>
-                                    <label className="block text-xs font-bold text-zinc-500 mb-1">Empaque</label>
-                                    <select value={manualProduct.packageType} onChange={e => setManualProduct({ ...manualProduct, packageType: e.target.value })} className="w-full px-2 py-1.5 border border-zinc-300 dark:border-zinc-700 rounded-md bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 text-sm">
-                                        <option value="Unidad">Unidad</option><option value="Fraccion">Fracción</option><option value="Display">Display</option><option value="Bolsa">Bolsa</option><option value="Caja">Caja</option><option value="Carton">Cartón</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label className="block text-xs font-bold text-zinc-500 mb-1">Cant. por {manualProduct.packageType}</label>
-                                    <input type="number" value={manualProduct.packageQuantity} onChange={e => setManualProduct({ ...manualProduct, packageQuantity: parseInt(e.target.value) || 1 })} className="w-full px-2 py-1.5 border border-zinc-300 dark:border-zinc-700 rounded-md bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 text-sm" />
-                                </div>
+                        </div>
+                    </div>,
+                    document.body
+                )}
+
+            {typeof document !== "undefined" &&
+                isGroupModalOpen &&
+                createPortal(
+                    <div className="fixed inset-0 bg-black/60 z-[100] flex items-center justify-center p-4 backdrop-blur-xs">
+                        <div className="animate-fade-up bg-white dark:bg-[#11131d] rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-zinc-200/80 dark:border-white/10 p-6">
+                            <div className="flex justify-between items-center mb-4">
+                                <h3 className="font-display font-bold text-lg text-zinc-900 dark:text-white flex items-center gap-2">
+                                    <FolderPlus size={20} className="text-orange-500"/> Nuevo Proveedor
+                                </h3>
+                                <button type="button" onClick={() => setIsGroupModalOpen(false)} className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-900 dark:hover:text-white"><X size={18} /></button>
                             </div>
-                            <div className="pt-2">
-                                <label className="block text-xs font-bold text-zinc-500 mb-2">Variantes Rápidas (Opcional)</label>
-                                <div className="flex gap-2">
-                                    <input type="text" value={manualProduct.newVariant} onChange={e => setManualProduct({ ...manualProduct, newVariant: e.target.value })} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAddVariant(); } }} placeholder="Ej: Lavanda" className="flex-1 px-3 py-1.5 border border-zinc-300 dark:border-zinc-700 rounded-lg bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 outline-none text-sm" />
-                                    <button onClick={handleAddVariant} className="px-3 py-1.5 bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 rounded-lg text-sm font-bold">Añadir</button>
-                                </div>
-                                {manualProduct.variants.length > 0 && (
-                                    <div className="flex flex-wrap gap-2 mt-3 p-3 bg-purple-50 dark:bg-purple-900/20 rounded-lg border border-purple-100 dark:border-purple-800">
-                                        {manualProduct.variants.map((v, i) => (
-                                            <span key={i} className="flex items-center gap-1 bg-white dark:bg-zinc-800 px-2 py-1 rounded-md text-xs font-bold text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-700 shadow-sm">
-                                                {v}
-                                                <button onClick={() => handleRemoveVariant(i)} className="hover:text-purple-900 dark:hover:text-purple-100"><X size={12} /></button>
-                                            </span>
+                            <input type="text" autoFocus placeholder="Ej: Distribuidora Norte" value={newGroupName} onChange={(e) => setNewGroupName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') handleCreateGroup(); }} className="w-full px-4 py-2.5 border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-white/[0.04] text-zinc-900 dark:text-white placeholder:text-zinc-400 rounded-xl focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 mb-5 outline-none text-sm" />
+                            <div className="flex justify-end gap-2">
+                                <button type="button" onClick={() => setIsGroupModalOpen(false)} className="px-4 py-2 text-sm text-zinc-500 hover:text-zinc-900 dark:hover:text-white font-medium">Cancelar</button>
+                                <button type="button" onClick={handleCreateGroup} disabled={!newGroupName.trim()} className="px-4 py-2 bg-orange-600 hover:bg-orange-500 disabled:opacity-40 text-white rounded-xl font-semibold text-sm">Crear Proveedor</button>
+                            </div>
+                        </div>
+                    </div>,
+                    document.body
+                )}
+
+            {typeof document !== "undefined" &&
+                isAddModalOpen &&
+                createPortal(
+                    <div className="fixed inset-0 bg-black/60 z-[100] flex items-center justify-center p-4 backdrop-blur-xs">
+                        <div className="animate-fade-up bg-white dark:bg-[#11131d] rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden border border-zinc-200/80 dark:border-white/10 flex flex-col max-h-[80vh]">
+                            <div className="flex items-center gap-3 p-4 border-b border-zinc-200/70 dark:border-white/[0.07] bg-zinc-50/80 dark:bg-white/[0.02]">
+                                <Search className="text-zinc-400 shrink-0" size={18} />
+                                <input autoFocus type="text" placeholder="Buscar producto para agregar..." value={productSearch} onChange={(e) => handleSearchProducts(e.target.value)} className="flex-1 bg-transparent border-none focus:ring-0 outline-none text-zinc-900 dark:text-white placeholder:text-zinc-400 text-base" />
+                                <div className="w-5">{isSearching && <Loader2 className="animate-spin text-indigo-500" size={18} />}</div>
+                                <button type="button" onClick={() => setIsAddModalOpen(false)} className="p-1.5 text-zinc-400 hover:text-zinc-900 dark:hover:text-white rounded-lg transition-colors"><X size={20} /></button>
+                            </div>
+                            <div className="overflow-y-auto flex-1 p-2">
+                                {searchResults.length > 0 ? (
+                                    <ul className="space-y-1">
+                                        {searchResults.map((result) => (
+                                            <li key={result.id} className="flex items-center justify-between p-3 hover:bg-indigo-50/50 dark:hover:bg-indigo-500/10 rounded-xl cursor-pointer transition-colors" onClick={() => handleAddProduct(result)}>
+                                                <div className="pr-4 min-w-0">
+                                                    <div className="font-semibold text-zinc-900 dark:text-zinc-100 truncate">{result.name}</div>
+                                                    <div className="text-xs text-zinc-500 flex gap-2 mt-0.5"><span className="px-1.5 py-0.5 bg-zinc-100 dark:bg-white/[0.06] rounded text-zinc-600 dark:text-zinc-300">{result.category}</span><span className="font-mono">#{result.id.substring(0, 7)}</span></div>
+                                                </div>
+                                                <button type="button" className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/20 rounded-lg font-semibold text-xs transition-colors"><Plus size={14} />Agregar</button>
+                                            </li>
                                         ))}
+                                    </ul>
+                                ) : productSearch.length > 0 ? (
+                                    <div className="text-center p-10 text-zinc-500 flex flex-col items-center">
+                                        <Package size={40} className="text-zinc-300 dark:text-zinc-700 mb-3" />
+                                        <p className="text-sm">No hay resultados para "{productSearch}"</p>
+                                        <button type="button" onClick={() => { setIsAddModalOpen(false); setIsManualModalOpen(true); setManualProduct(prev => ({ ...prev, name: productSearch })); }} className="mt-4 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold rounded-xl text-xs transition-colors">Crear "{productSearch}" manualmente</button>
+                                    </div>
+                                ) : (
+                                    <div className="text-center p-10 text-xs text-zinc-400">
+                                        Escribí el nombre de un producto para buscar en el catálogo.
                                     </div>
                                 )}
                             </div>
                         </div>
-                        <div className="p-4 border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/30 flex justify-end gap-2">
-                            <button onClick={() => setIsManualModalOpen(false)} className="px-4 py-2 text-sm font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200">Cancelar</button>
-                            <button onClick={handleCreateManual} disabled={!manualProduct.name} className="px-4 py-2 text-sm font-bold text-white bg-purple-600 hover:bg-purple-700 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
-                                {manualProduct.variants.length > 0 ? `Crear ${manualProduct.variants.length} Productos` : 'Crear Producto'}
-                            </button>
+                    </div>,
+                    document.body
+                )}
+
+            {typeof document !== "undefined" &&
+                isManualModalOpen &&
+                createPortal(
+                    <div className="fixed inset-0 bg-black/60 z-[100] flex items-center justify-center p-4 backdrop-blur-xs">
+                        <div className="animate-fade-up bg-white dark:bg-[#11131d] rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-zinc-200/80 dark:border-white/10">
+                            <div className="flex items-center justify-between p-4 border-b border-zinc-200/70 dark:border-white/[0.07] bg-purple-50/70 dark:bg-purple-500/10">
+                                <h2 className="font-display font-bold text-lg text-purple-900 dark:text-purple-100 flex items-center gap-2"><Plus size={18} className="text-purple-600 dark:text-purple-400" />Crear Producto Manual</h2>
+                                <button type="button" onClick={() => setIsManualModalOpen(false)} className="p-1.5 rounded-lg text-purple-500 hover:bg-purple-100 dark:hover:bg-purple-500/20"><X size={18} /></button>
+                            </div>
+                            <div className="p-5 space-y-4 max-h-[70vh] overflow-y-auto">
+                                <div>
+                                    <label className="block text-xs font-semibold text-zinc-500 mb-1.5">Nombre del Producto *</label>
+                                    <input type="text" autoFocus value={manualProduct.name} onChange={e => setManualProduct({ ...manualProduct, name: e.target.value })} placeholder="Ej: Jabón Ala Matic" className="w-full px-3.5 py-2.5 border border-zinc-200 dark:border-white/10 rounded-xl focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 bg-zinc-50 dark:bg-white/[0.04] text-zinc-900 dark:text-white placeholder:text-zinc-400 outline-none text-sm" />
+                                </div>
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label className="block text-xs font-semibold text-zinc-500 mb-1.5">Categoría</label>
+                                        <select value={manualProduct.category} onChange={e => setManualProduct({ ...manualProduct, category: e.target.value })} className="w-full px-3 py-2.5 border border-zinc-200 dark:border-white/10 rounded-xl bg-zinc-50 dark:bg-white/[0.04] text-zinc-900 dark:text-white outline-none text-sm">
+                                            <option value="General" className="text-zinc-900">General</option>
+                                            <option value="Limpieza" className="text-zinc-900">Limpieza</option>
+                                            <option value="Almacén" className="text-zinc-900">Almacén</option>
+                                            <option value="Bebidas" className="text-zinc-900">Bebidas</option>
+                                            <option value="Frescos" className="text-zinc-900">Frescos</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-semibold text-zinc-500 mb-1.5">Precio Venta (Opcional)</label>
+                                        <div className="relative">
+                                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 font-mono">$</span>
+                                            <input type="number" value={manualProduct.price} onChange={e => setManualProduct({ ...manualProduct, price: e.target.value })} className="w-full pl-7 pr-3 py-2.5 border border-zinc-200 dark:border-white/10 rounded-xl bg-zinc-50 dark:bg-white/[0.04] text-zinc-900 dark:text-white outline-none font-mono text-sm" />
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="grid grid-cols-2 gap-4 bg-zinc-50/80 dark:bg-white/[0.03] p-3.5 rounded-xl border border-zinc-200/70 dark:border-white/[0.06]">
+                                    <div>
+                                        <label className="block text-xs font-semibold text-zinc-500 mb-1.5">Empaque</label>
+                                        <select value={manualProduct.packageType} onChange={e => setManualProduct({ ...manualProduct, packageType: e.target.value })} className="w-full px-2.5 py-2 border border-zinc-200 dark:border-white/10 rounded-lg bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white text-sm">
+                                            <option value="Unidad">Unidad</option><option value="Fraccion">Fracción</option><option value="Display">Display</option><option value="Tira">Tira</option><option value="Bolsa">Bolsa</option><option value="Caja">Caja</option><option value="Carton">Cartón</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-semibold text-zinc-500 mb-1.5">Cant. por {manualProduct.packageType}</label>
+                                        <input type="number" value={manualProduct.packageQuantity} onChange={e => setManualProduct({ ...manualProduct, packageQuantity: parseInt(e.target.value) || 1 })} className="w-full px-2.5 py-2 border border-zinc-200 dark:border-white/10 rounded-lg bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white text-sm font-mono" />
+                                    </div>
+                                </div>
+                                <div className="pt-1">
+                                    <label className="block text-xs font-semibold text-zinc-500 mb-1.5">Variantes Rápidas (Opcional)</label>
+                                    <div className="flex gap-2">
+                                        <input type="text" value={manualProduct.newVariant} onChange={e => setManualProduct({ ...manualProduct, newVariant: e.target.value })} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAddVariant(); } }} placeholder="Ej: Lavanda" className="flex-1 px-3 py-2 border border-zinc-200 dark:border-white/10 rounded-xl bg-zinc-50 dark:bg-white/[0.04] text-zinc-900 dark:text-white placeholder:text-zinc-400 outline-none text-sm" />
+                                        <button type="button" onClick={handleAddVariant} className="px-3.5 py-2 bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 rounded-xl text-xs font-bold">Añadir</button>
+                                    </div>
+                                    {manualProduct.variants.length > 0 && (
+                                        <div className="flex flex-wrap gap-2 mt-3 p-3 bg-purple-50 dark:bg-purple-500/10 rounded-xl border border-purple-200/70 dark:border-purple-500/20">
+                                            {manualProduct.variants.map((v, i) => (
+                                                <span key={i} className="flex items-center gap-1 bg-white dark:bg-zinc-900 px-2.5 py-1 rounded-lg text-xs font-semibold text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-500/30">
+                                                    {v}
+                                                    <button type="button" onClick={() => handleRemoveVariant(i)} className="hover:text-purple-900 dark:hover:text-purple-100"><X size={12} /></button>
+                                                </span>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                            <div className="p-4 border-t border-zinc-200/70 dark:border-white/[0.07] bg-zinc-50/70 dark:bg-white/[0.02] flex justify-end gap-2">
+                                <button type="button" onClick={() => setIsManualModalOpen(false)} className="px-4 py-2 text-sm font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-white">Cancelar</button>
+                                <button type="button" onClick={handleCreateManual} disabled={!manualProduct.name} className="px-4 py-2 text-sm font-semibold text-white bg-purple-600 hover:bg-purple-500 rounded-xl disabled:opacity-40 transition-colors">
+                                    {manualProduct.variants.length > 0 ? `Crear ${manualProduct.variants.length} Productos` : 'Crear Producto'}
+                                </button>
+                            </div>
                         </div>
-                    </div>
-                </div>
+                    </div>,
+                    document.body
+                )}
+
+            {isImportProviderModalOpen && (
+                <ImportProviderModal
+                    existingProductIds={new Set(products.map((p) => p.id))}
+                    onImport={(imported) => {
+                        setProducts((prev) => {
+                            const existing = new Set(prev.map((p) => p.id));
+                            const unique = imported.filter((p) => !existing.has(p.id));
+                            return [...prev, ...unique];
+                        });
+                    }}
+                    onClose={() => setIsImportProviderModalOpen(false)}
+                />
             )}
 
             {/* Mobile Sticky Footer */}

@@ -58,6 +58,7 @@ function getUnitLabel(packageType?: string | null): { label: string; isFraction:
         return { label: "Uni", isFraction: true };
     }
     if (norm === "display") return { label: "Disp", isFraction: false };
+    if (norm === "tira") return { label: "Tira", isFraction: false };
     if (norm === "bolsa") return { label: "Bol", isFraction: false };
     if (norm === "caja") return { label: "Caja", isFraction: false };
     if (norm === "carton") return { label: "Cart", isFraction: false };

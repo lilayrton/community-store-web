@@ -500,6 +500,7 @@ export default function InventoryPage() {
                                             <option value="Unidad">Unidad</option>
                                             <option value="Fraccion">Fracción</option>
                                             <option value="Display">Display</option>
+                                            <option value="Tira">Tira</option>
                                             <option value="Bolsa">Bolsa</option>
                                             <option value="Caja">Caja</option>
                                             <option value="Carton">Cartón</option>
