@@ -541,14 +541,9 @@ export default function StoreClient({
                                                 )}
 
                                                 <div className="flex-1 min-w-0">
-                                                    <div className="flex items-center gap-2 mb-1 flex-wrap">
-                                                        <h3 className="font-bold text-zinc-900 text-base sm:text-lg">
-                                                            {product.name}
-                                                        </h3>
-                                                        <span className="text-xs px-2.5 py-1 bg-zinc-100 text-zinc-600 rounded-full font-semibold uppercase tracking-wider">
-                                                            {product.category}
-                                                        </span>
-                                                    </div>
+                                                    <h3 className="font-bold text-zinc-900 text-base sm:text-lg mb-1">
+                                                        {product.name}
+                                                    </h3>
                                                     {product.description && (
                                                         <p className="text-sm text-zinc-500 line-clamp-2 mt-1">
                                                             {product.description}
@@ -834,10 +829,7 @@ export default function StoreClient({
 
                             <div className="p-8 space-y-5">
                                 <div>
-                                    <div className="flex items-center justify-between mb-3">
-                                        <span className="text-xs font-bold px-3 py-1.5 bg-blue-100 text-blue-800 rounded-full uppercase tracking-widest">
-                                            {selectedProduct.category}
-                                        </span>
+                                    <div className="mb-2">
                                         <span className="font-mono text-3xl font-black text-slate-900">
                                             ${formatPrice(selectedProduct.price)}
                                         </span>

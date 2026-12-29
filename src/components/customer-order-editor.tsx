@@ -155,7 +155,6 @@ export function CustomerOrderDetail({
 
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
-    const [selectedCategory, setSelectedCategory] = useState<string>("Todas");
 
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -173,28 +172,16 @@ export function CustomerOrderDetail({
         [activeItems]
     );
 
-    const categories = useMemo(() => {
-        const set = new Set<string>();
-        catalogProducts.forEach((p) => {
-            if (p.category) set.add(p.category);
-        });
-        return ["Todas", ...Array.from(set)];
-    }, [catalogProducts]);
-
     const filteredCatalog = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
         return catalogProducts.filter((p) => {
-            if (selectedCategory !== "Todas" && p.category !== selectedCategory) {
-                return false;
-            }
             if (!q) return true;
             return (
                 p.name.toLowerCase().includes(q) ||
-                p.category.toLowerCase().includes(q) ||
                 (p.format || "").toLowerCase().includes(q)
             );
         });
-    }, [catalogProducts, searchQuery, selectedCategory]);
+    }, [catalogProducts, searchQuery]);
 
     const statusMeta = getStatusMeta(order.status, activeDelivery);
     const isDelivery = activeDelivery === "delivery";
@@ -845,8 +832,8 @@ export function CustomerOrderDetail({
                             </button>
                         </div>
 
-                        {/* Search & Category Filters */}
-                        <div className="px-6 py-3.5 border-b border-slate-100 space-y-3 bg-slate-50/70">
+                        {/* Search */}
+                        <div className="px-6 py-3.5 border-b border-slate-100 bg-slate-50/70">
                             <div className="relative">
                                 <Search className="w-4.5 h-4.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                                 <input
@@ -857,25 +844,6 @@ export function CustomerOrderDetail({
                                     className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
                                 />
                             </div>
-
-                            {categories.length > 2 && (
-                                <div className="flex gap-1.5 overflow-x-auto pb-1">
-                                    {categories.map((cat) => (
-                                        <button
-                                            key={cat}
-                                            type="button"
-                                            onClick={() => setSelectedCategory(cat)}
-                                            className={`shrink-0 px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                                                selectedCategory === cat
-                                                    ? "bg-slate-900 text-white"
-                                                    : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
-                                            }`}
-                                        >
-                                            {cat}
-                                        </button>
-                                    ))}
-                                </div>
-                            )}
                         </div>
 
                         {/* Product List */}
