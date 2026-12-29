@@ -37,6 +37,7 @@ self.addEventListener("push", (event) => {
         badge: "/icons/badge-monochrome.png",
         tag: data.tag,
         renotify: true,
+        silent: false,
         vibrate: [150, 75, 150],
         data: {
             url: data.url,

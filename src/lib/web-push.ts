@@ -63,7 +63,11 @@ export async function sendPushToSubscriptions(
                             auth: sub.auth,
                         },
                     },
-                    bodyString
+                    bodyString,
+                    {
+                        urgency: "high",
+                        TTL: 60 * 60 * 24, // 24 hours
+                    }
                 );
                 sent++;
             } catch (err: unknown) {
