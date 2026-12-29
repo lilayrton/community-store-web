@@ -33,6 +33,7 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
 
 export function PwaInstallBanner() {
     const [mounted, setMounted] = useState(false);
+    const [isMobileDevice, setIsMobileDevice] = useState(false);
     const [isIOS, setIsIOS] = useState(false);
     const [isStandalone, setIsStandalone] = useState(false);
     const [pushSupported, setPushSupported] = useState(false);
@@ -47,13 +48,22 @@ export function PwaInstallBanner() {
         setMounted(true);
 
         const ua = window.navigator.userAgent || "";
-        const iosDetected = /iphone|ipad|ipod/i.test(ua);
+        const iosDetected =
+            /iphone|ipad|ipod/i.test(ua) ||
+            (window.navigator.maxTouchPoints > 1 && /macintosh/i.test(ua));
+        const mobileDetected =
+            iosDetected || /android|webos|blackberry|iemobile|opera mini|mobile/i.test(ua);
         const standaloneDetected =
             window.matchMedia("(display-mode: standalone)").matches ||
             Boolean((window.navigator as Navigator & { standalone?: boolean }).standalone);
 
+        setIsMobileDevice(mobileDetected);
         setIsIOS(iosDetected);
         setIsStandalone(standaloneDetected);
+
+        if (!mobileDetected) {
+            return;
+        }
 
         const supportsPush =
             "serviceWorker" in navigator &&
@@ -179,7 +189,7 @@ export function PwaInstallBanner() {
         }
     }, []);
 
-    if (!mounted) return null;
+    if (!mounted || !isMobileDevice) return null;
 
     // Case 1: iPhone / iPad opened in Safari (not yet added to Home Screen)
     if (isIOS && !isStandalone) {
