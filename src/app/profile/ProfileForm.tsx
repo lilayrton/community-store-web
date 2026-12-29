@@ -13,6 +13,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { updateProfile } from "@/actions/update-profile";
 import { OrdersList } from "@/components/orders-list";
+import { PwaInstallBanner } from "@/components/pwa-install-banner";
 
 interface ProfileFormProps {
     customer: {
@@ -120,6 +121,7 @@ export default function ProfileForm({ customer, orders }: ProfileFormProps) {
             </div>
 
             {activeTab === 'profile' ? (
+                <>
                 <form onSubmit={handleSubmit} className="bg-white rounded-3xl shadow-sm border border-zinc-200 overflow-hidden">
                     {message && (
                         <div className={`mx-8 mt-8 p-4 rounded-xl text-base font-bold ${message.type === 'success' ? 'bg-green-100 text-green-800 border border-green-200' : 'bg-red-100 text-red-800 border border-red-200'}`}>
@@ -230,6 +232,8 @@ export default function ProfileForm({ customer, orders }: ProfileFormProps) {
                         </button>
                     </div>
                 </form>
+                <PwaInstallBanner mode="profile" />
+                </>
             ) : (
                 <OrdersList orders={orders} />
             )}

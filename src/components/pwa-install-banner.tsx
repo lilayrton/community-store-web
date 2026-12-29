@@ -31,7 +31,7 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
     return outputArray;
 }
 
-export function PwaInstallBanner() {
+export function PwaInstallBanner({ mode = "home" }: { mode?: "home" | "profile" }) {
     const [mounted, setMounted] = useState(false);
     const [isMobileDevice, setIsMobileDevice] = useState(false);
     const [isIOS, setIsIOS] = useState(false);
@@ -189,6 +189,110 @@ export function PwaInstallBanner() {
         }
     }, []);
 
+    // Profile mode: compact notification management card (tucked away in Mi Información)
+    if (mode === "profile") {
+        if (!mounted || !isMobileDevice) return null;
+
+        if (isIOS && !isStandalone) {
+            return (
+                <div className="mt-6 rounded-3xl bg-white border border-zinc-200 shadow-sm p-6 md:p-8">
+                    <div className="flex items-start gap-3.5">
+                        <div className="w-10 h-10 rounded-xl bg-slate-950 text-amber-400 flex items-center justify-center shrink-0">
+                            <Smartphone className="w-5 h-5" />
+                        </div>
+                        <div className="space-y-1">
+                            <h3 className="text-lg font-black text-slate-900">
+                                Notificaciones en iPhone
+                            </h3>
+                            <p className="text-sm text-zinc-600 leading-relaxed">
+                                Para recibir avisos, tocá <strong>Compartir</strong>{" "}
+                                <Share className="w-3.5 h-3.5 inline text-blue-600" /> y elegí{" "}
+                                <strong>Agregar a inicio</strong>{" "}
+                                <PlusSquare className="w-3.5 h-3.5 inline text-slate-700" />.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        if (!pushSupported) return null;
+
+        return (
+            <div className="mt-6 rounded-3xl bg-white border border-zinc-200 shadow-sm p-6 md:p-8">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex items-start gap-3.5">
+                        <div
+                            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                                isSubscribed
+                                    ? "bg-emerald-50 text-emerald-600 border border-emerald-200"
+                                    : "bg-slate-950 text-amber-400"
+                            }`}
+                        >
+                            {isSubscribed ? (
+                                <CheckCircle2 className="w-5 h-5" />
+                            ) : (
+                                <Bell className="w-5 h-5" />
+                            )}
+                        </div>
+                        <div>
+                            <h3 className="text-lg font-black text-slate-900">
+                                Avisos de comunitarias
+                            </h3>
+                            <p className="text-sm text-zinc-600 mt-0.5">
+                                {isSubscribed
+                                    ? "Activados en este dispositivo. Te avisamos cuando abre cada comunitaria."
+                                    : permission === "denied"
+                                      ? "Bloqueados en el navegador. Habilitalos desde el candado de la barra de direcciones."
+                                      : "Desactivados en este dispositivo."}
+                            </p>
+                            {feedback && (
+                                <p className="text-xs font-semibold text-indigo-600 mt-1.5">
+                                    {feedback}
+                                </p>
+                            )}
+                        </div>
+                    </div>
+
+                    <div className="shrink-0">
+                        {isSubscribed ? (
+                            <button
+                                type="button"
+                                disabled={busy}
+                                onClick={handleDisablePush}
+                                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-sm font-bold transition-colors cursor-pointer disabled:opacity-50"
+                            >
+                                <BellOff className="w-4 h-4" />
+                                Desactivar avisos
+                            </button>
+                        ) : (
+                            permission !== "denied" && (
+                                <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={handleEnablePush}
+                                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition-colors cursor-pointer disabled:opacity-50"
+                                >
+                                    {busy ? (
+                                        <>
+                                            <Loader2 className="w-4 h-4 animate-spin" />
+                                            Activando...
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Bell className="w-4 h-4 text-amber-400" />
+                                            Activar avisos
+                                        </>
+                                    )}
+                                </button>
+                            )
+                        )}
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
     if (!mounted || !isMobileDevice) return null;
 
     // Case 1: iPhone / iPad opened in Safari (not yet added to Home Screen)
@@ -233,25 +337,9 @@ export function PwaInstallBanner() {
     // Nothing actionable to show if push isn't supported and no install prompt
     if (!pushSupported && !deferredPrompt) return null;
 
-    // Case 2: Already subscribed -> compact status bar
+    // Case 2: Already subscribed on Home -> hide completely (managed in /profile)
     if (isSubscribed && !deferredPrompt) {
-        return (
-            <div className="animate-fade-up flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/80 backdrop-blur-md border border-slate-200/80 px-4 py-3 text-xs sm:text-sm">
-                <div className="flex items-center gap-2.5 text-emerald-700 font-semibold">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <span>Avisos de comunitarias activados en este dispositivo</span>
-                </div>
-                <button
-                    type="button"
-                    disabled={busy}
-                    onClick={handleDisablePush}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-rose-600 transition-colors cursor-pointer disabled:opacity-50"
-                >
-                    <BellOff className="w-3.5 h-3.5" />
-                    Desactivar
-                </button>
-            </div>
-        );
+        return null;
     }
 
     // Case 3: Android / Chrome / iOS Standalone -> Install + Enable Push CTA
