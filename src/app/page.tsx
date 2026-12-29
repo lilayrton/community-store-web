@@ -1,19 +1,21 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import {
   Store,
   MapPin,
   ArrowRight,
   Lock,
   ShoppingBag,
-  User,
   ShieldCheck,
   Star,
   Clock,
   Receipt,
+  CheckCircle2,
 } from "lucide-react";
 import { getCurrentUser } from "@/lib/session";
 import { UserMenu } from "@/components/user-menu";
 import { PendingCartBanner } from "@/components/pending-cart-banner";
+import { PwaInstallBanner } from "@/components/pwa-install-banner";
 import { getUserCloudCart } from "@/actions/cart";
 import { prisma } from "@/lib/prisma";
 
@@ -69,8 +71,11 @@ const ORDER_STATUS_MAP: Record<string, { label: string; badgeClass: string }> = 
 
 export default async function StoreSelectionPage() {
   const sessionUser = await getCurrentUser();
+  if (!sessionUser) {
+    redirect("/login");
+  }
 
-  const [stores, activeCycle, dbUser, latestOrder, cloudCart] = await Promise.all([
+  const [stores, activeCycle, dbUser, currentCycleOrder, cloudCart] = await Promise.all([
     prisma.store.findMany({ orderBy: [{ createdAt: "asc" }, { id: "asc" }] }),
     prisma.communityCycle.findFirst({ where: { status: "OPEN" } }),
     sessionUser
@@ -81,7 +86,11 @@ export default async function StoreSelectionPage() {
       : Promise.resolve(null),
     sessionUser
       ? prisma.order.findFirst({
-          where: { userId: sessionUser.id },
+          where: {
+            userId: sessionUser.id,
+            status: { not: "CANCELLED" },
+            cycle: { status: "OPEN" },
+          },
           orderBy: { createdAt: "desc" },
           select: {
             id: true,
@@ -111,9 +120,9 @@ export default async function StoreSelectionPage() {
       : null;
 
   const firstName = (dbUser?.name || sessionUser?.name || "").trim().split(" ")[0];
-  const latestStatus = latestOrder
-    ? ORDER_STATUS_MAP[latestOrder.status] || {
-        label: latestOrder.status,
+  const currentCycleStatus = currentCycleOrder
+    ? ORDER_STATUS_MAP[currentCycleOrder.status] || {
+        label: currentCycleOrder.status,
         badgeClass: "bg-zinc-100 text-zinc-700 border-zinc-200",
       }
     : null;
@@ -190,6 +199,9 @@ export default async function StoreSelectionPage() {
               totalPrice={pendingCartSummary.totalPrice}
             />
           )}
+
+          {/* PWA Install & Push Notifications Banner */}
+          <PwaInstallBanner />
 
           {/* Giant Store Cards (Primary Action) */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-7 w-full">
@@ -304,45 +316,71 @@ export default async function StoreSelectionPage() {
 
           {/* Quick Access Section for Logged-in Customers */}
           {sessionUser && (
-            <section className="animate-fade-up stagger-3 rounded-2xl bg-white/90 backdrop-blur-md border border-slate-200/80 shadow-sm p-5 md:p-6">
+            <section
+              className={`animate-fade-up stagger-3 rounded-2xl backdrop-blur-md shadow-sm p-5 md:p-6 border ${
+                currentCycleOrder
+                  ? "bg-emerald-50/75 border-emerald-200/90"
+                  : "bg-white/90 border-slate-200/80"
+              }`}
+            >
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
-                {/* Latest Order Summary */}
+                {/* Current Cycle Order Notice OR Generic Orders Access */}
                 <div className="flex items-start gap-4">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 border border-indigo-100">
-                    <Receipt className="w-6 h-6" />
+                  <div
+                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border ${
+                      currentCycleOrder
+                        ? "bg-emerald-100 text-emerald-700 border-emerald-200"
+                        : "bg-indigo-50 text-indigo-600 border-indigo-100"
+                    }`}
+                  >
+                    {currentCycleOrder ? (
+                      <CheckCircle2 className="w-6 h-6" />
+                    ) : (
+                      <Receipt className="w-6 h-6" />
+                    )}
                   </div>
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-display text-lg font-bold text-slate-900">
-                        {latestOrder ? "Tu último pedido" : "Mis pedidos"}
+                        {currentCycleOrder
+                          ? "Ya tenés un pedido en esta comunitaria"
+                          : "Mis pedidos"}
                       </h3>
-                      {latestStatus && (
+                      {currentCycleStatus && (
                         <span
-                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${latestStatus.badgeClass}`}
+                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${currentCycleStatus.badgeClass}`}
                         >
-                          {latestStatus.label}
+                          {currentCycleStatus.label}
                         </span>
                       )}
                     </div>
 
-                    {latestOrder ? (
-                      <p className="text-sm text-slate-600 mt-1">
-                        <span className="font-mono font-bold text-slate-900">
-                          ${latestOrder.total.toNumber().toLocaleString("es-AR", {
-                            maximumFractionDigits: 0,
-                          })}
-                        </span>
-                        {" · "}
-                        {latestOrder._count.items}{" "}
-                        {latestOrder._count.items === 1 ? "producto" : "productos"}
-                        {" · "}
-                        <span className="capitalize">{latestOrder.store}</span>
-                        {" · "}
-                        {new Date(latestOrder.createdAt).toLocaleDateString("es-AR")}
-                      </p>
+                    {currentCycleOrder ? (
+                      <div className="mt-1 space-y-1">
+                        <p className="text-sm text-slate-700">
+                          <span className="font-mono font-bold text-slate-900">
+                            #{currentCycleOrder.id.slice(-6).toUpperCase()}
+                          </span>
+                          {" · "}
+                          <span className="font-mono font-bold text-slate-900">
+                            $
+                            {currentCycleOrder.total.toNumber().toLocaleString("es-AR", {
+                              maximumFractionDigits: 0,
+                            })}
+                          </span>
+                          {" · "}
+                          {currentCycleOrder._count.items}{" "}
+                          {currentCycleOrder._count.items === 1 ? "producto" : "productos"}
+                          {" · "}
+                          <span className="capitalize">{currentCycleOrder.store}</span>
+                        </p>
+                        <p className="text-xs font-medium text-emerald-800/80">
+                          Podés verlo o modificarlo mientras la comunitaria siga abierta.
+                        </p>
+                      </div>
                     ) : (
                       <p className="text-sm text-slate-500 mt-1">
-                        Acá vas a poder consultar el estado de todos tus pedidos.
+                        Consultá tu historial y el estado de tus compras anteriores.
                       </p>
                     )}
                   </div>
@@ -350,22 +388,33 @@ export default async function StoreSelectionPage() {
 
                 {/* Clear Direct Buttons */}
                 <div className="flex flex-wrap items-center gap-3">
-                  <Link
-                    href="/orders"
-                    className="inline-flex items-center gap-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white px-5 py-3 text-sm font-semibold shadow-sm transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98]"
-                  >
-                    <ShoppingBag className="w-4 h-4" />
-                    Ver mis pedidos
-                    <ArrowRight className="w-4 h-4" />
-                  </Link>
-
-                  <Link
-                    href="/profile"
-                    className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 px-4 py-3 text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5"
-                  >
-                    <User className="w-4 h-4 text-slate-500" />
-                    Mis datos
-                  </Link>
+                  {currentCycleOrder ? (
+                    <>
+                      <Link
+                        href={`/orders/${currentCycleOrder.id}`}
+                        className="inline-flex items-center gap-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white px-5 py-3 text-sm font-semibold shadow-sm transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98]"
+                      >
+                        <ShoppingBag className="w-4 h-4" />
+                        Ver mi pedido
+                        <ArrowRight className="w-4 h-4" />
+                      </Link>
+                      <Link
+                        href="/orders"
+                        className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-white hover:bg-emerald-50/50 text-slate-700 px-4 py-3 text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5"
+                      >
+                        Historial
+                      </Link>
+                    </>
+                  ) : (
+                    <Link
+                      href="/orders"
+                      className="inline-flex items-center gap-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white px-5 py-3 text-sm font-semibold shadow-sm transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98]"
+                    >
+                      <ShoppingBag className="w-4 h-4" />
+                      Ver mis pedidos
+                      <ArrowRight className="w-4 h-4" />
+                    </Link>
+                  )}
 
                   {sessionUser.role === "ADMIN" && (
                     <Link

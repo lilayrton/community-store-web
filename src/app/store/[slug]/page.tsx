@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
 import { getUserCloudCart } from "@/actions/cart";
@@ -8,6 +9,11 @@ import { Product as PrismaProduct } from "@prisma/client";
 export const dynamic = "force-dynamic";
 
 export default async function StorePage({ params }: { params: Promise<{ slug: string }> }) {
+    const sessionUser = await getCurrentUser();
+    if (!sessionUser) {
+        redirect("/login");
+    }
+
     const { slug } = await params;
 
     // Check Store existence and active status
@@ -62,9 +68,8 @@ export default async function StorePage({ params }: { params: Promise<{ slug: st
         );
     }
 
-    // Fetch products, session, and cloud cart in parallel
-    const [sessionUser, cloudCart, products] = await Promise.all([
-        getCurrentUser(),
+    // Fetch cloud cart and products in parallel
+    const [cloudCart, products] = await Promise.all([
         getUserCloudCart(),
         prisma.product.findMany({
             where: { isArchived: false },

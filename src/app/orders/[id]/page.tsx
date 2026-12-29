@@ -2,11 +2,20 @@ import { prisma } from "@/lib/prisma";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
 import Link from "next/link";
-import { ArrowLeft, Package, Calendar, Clock, MapPin, Store, Truck, CreditCard } from "lucide-react";
+import { Store } from "lucide-react";
+import { UserMenu } from "@/components/user-menu";
+import {
+    CustomerOrderDetail,
+    type CatalogProductDTO,
+} from "@/components/customer-order-editor";
 
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 
-export default async function CustomerOrderDetailsPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function CustomerOrderDetailsPage({
+    params,
+}: {
+    params: Promise<{ id: string }>;
+}) {
     const sessionUser = await getCurrentUser();
     if (!sessionUser) {
         redirect("/login");
@@ -14,126 +23,141 @@ export default async function CustomerOrderDetailsPage({ params }: { params: Pro
 
     const { id } = await params;
 
-    // Fetch Order with items
     const order = await prisma.order.findUnique({
         where: { id },
         include: {
             items: {
                 include: {
-                    product: true
-                }
-            }
-        }
+                    product: true,
+                },
+                orderBy: {
+                    id: "asc",
+                },
+            },
+            cycle: {
+                select: {
+                    status: true,
+                },
+            },
+            user: {
+                select: {
+                    address: true,
+                },
+            },
+        },
     });
 
-    if (!order) {
+    if (!order || order.userId !== sessionUser.id) {
         notFound();
     }
 
-    // Security check: Only allow the user who made the order to view it
-    if (order.userId !== sessionUser.id) {
-        notFound();
+    const [storeRecord, activeOpenCycle] = await Promise.all([
+        prisma.store.findFirst({
+            where: { slug: order.store },
+            select: { name: true, address: true, hours: true },
+        }),
+        order.cycle
+            ? Promise.resolve(null)
+            : prisma.communityCycle.findFirst({
+                  where: { status: "OPEN" },
+                  select: { id: true },
+              }),
+    ]);
+
+    const isCycleOpen = order.cycle
+        ? order.cycle.status === "OPEN"
+        : Boolean(activeOpenCycle);
+
+    const canEdit =
+        isCycleOpen && order.status !== "CANCELLED" && order.status !== "COMPLETED";
+
+    let catalogProducts: CatalogProductDTO[] = [];
+    if (canEdit) {
+        const rawProducts = await prisma.product.findMany({
+            where: { isArchived: false },
+            orderBy: [{ displayOrder: "asc" }, { name: "asc" }],
+            select: {
+                id: true,
+                name: true,
+                category: true,
+                price: true,
+                image: true,
+                format: true,
+                isStockTracked: true,
+                stock: true,
+            },
+        });
+        catalogProducts = rawProducts.map((p) => ({
+            id: p.id,
+            name: p.name,
+            category: p.category,
+            price: Number(p.price),
+            image: p.image,
+            format: p.format,
+            isStockTracked: p.isStockTracked,
+            stock: p.stock,
+        }));
     }
 
-    const getStatusText = (status: string) => {
-        switch (status) {
-            case 'PENDING': return 'Pendiente';
-            case 'COMPLETED': return 'Completado';
-            case 'CANCELLED': return 'Cancelado';
-            default: return status;
-        }
+    const serializedOrder = {
+        id: order.id,
+        createdAt: order.createdAt.toISOString(),
+        status: order.status,
+        total: Number(order.total),
+        deliveryMethod: (order.deliveryMethod === "delivery" ? "delivery" : "pickup") as
+            | "pickup"
+            | "delivery",
+        note: order.note,
+        store: order.store,
+        customerAddress: order.user?.address ?? null,
+        items: order.items.map((item) => ({
+            productId: item.productId,
+            name: item.product.name,
+            image: item.product.image,
+            format: item.product.format,
+            quantity: item.quantity,
+            price: Number(item.price),
+        })),
     };
 
-    const getStatusColor = (status: string) => {
-        switch (status) {
-            case 'PENDING': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
-            case 'COMPLETED': return 'bg-green-100 text-green-800 border-green-200';
-            case 'CANCELLED': return 'bg-red-100 text-red-800 border-red-200';
-            default: return 'bg-zinc-100 text-zinc-800 border-zinc-200';
-        }
+    const storeInfo = {
+        name: storeRecord?.name || order.store,
+        address: storeRecord?.address ?? null,
+        hours: storeRecord?.hours ?? null,
     };
 
     return (
-        <div className="min-h-screen bg-[#f8f9fa] py-8 font-sans text-zinc-900">
-            <div className="p-4 md:p-8 max-w-3xl mx-auto">
-                {/* Header */}
-                <div className="mb-8">
-                    <Link
-                        href="/orders"
-                        className="inline-flex items-center gap-2 text-blue-600 font-bold hover:text-blue-800 transition-colors mb-6 bg-blue-50 px-4 py-2 rounded-xl"
-                    >
-                        <ArrowLeft className="w-5 h-5" />
-                        Volver a mis pedidos
-                    </Link>
-                    
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mt-2">
-                        <div>
-                            <h1 className="text-3xl font-black text-slate-900 flex items-center gap-3">
-                                <Package className="w-8 h-8 text-blue-600" />
-                                Pedido #{order.id.slice(-6).toUpperCase()}
-                            </h1>
-                            <p className="text-zinc-600 font-medium mt-2 text-lg capitalize">
-                                Realizado el {new Date(order.createdAt).toLocaleDateString("es-AR", { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
-                            </p>
-                        </div>
-                        <span className={`px-4 py-2 rounded-full text-sm font-bold uppercase tracking-widest border ${getStatusColor(order.status)}`}>
-                            {getStatusText(order.status)}
-                        </span>
-                    </div>
-                </div>
+        <div className="min-h-screen bg-[#f6f7fb] text-slate-900 relative overflow-hidden flex flex-col font-sans">
+            {/* Ambient Background Mesh */}
+            <div
+                className="pointer-events-none fixed inset-0 z-0"
+                style={{
+                    backgroundImage:
+                        "radial-gradient(at 10% 0%, rgba(99, 102, 241, 0.09) 0px, transparent 50%), radial-gradient(at 90% 10%, rgba(249, 115, 22, 0.07) 0px, transparent 45%)",
+                }}
+            />
 
-                {/* Items List */}
-                <div className="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-zinc-200 mb-6">
-                    <h2 className="text-2xl font-black text-slate-900 mb-6 border-b border-zinc-100 pb-4">Detalle de Productos</h2>
-                    
-                    <div className="space-y-4">
-                        {order.items.map((item) => (
-                            <div key={item.id} className="flex justify-between items-center py-4 border-b border-zinc-50 last:border-0">
-                                <div className="flex items-start gap-4">
-                                    <div className="bg-zinc-100 text-slate-800 font-black px-4 py-2 rounded-xl border border-zinc-200 text-lg">
-                                        {item.quantity}x
-                                    </div>
-                                    <div>
-                                        <p className="font-bold text-slate-800 text-xl leading-tight">{item.product.name}</p>
-                                        <p className="text-zinc-500 text-base font-medium mt-1">${Number(item.price).toLocaleString("es-AR")} c/u</p>
-                                    </div>
-                                </div>
-                                <div className="font-black text-xl text-slate-900">
-                                    ${(item.quantity * Number(item.price)).toLocaleString("es-AR")}
-                                </div>
-                            </div>
-                        ))}
+            {/* Sticky Glass Header */}
+            <header className="w-full h-16 px-4 md:px-8 flex justify-between items-center z-50 sticky top-0 bg-white/85 backdrop-blur-xl border-b border-slate-200/80">
+                <Link href="/" className="flex items-center gap-3 group">
+                    <div className="w-9 h-9 bg-slate-950 rounded-xl flex items-center justify-center shadow-sm transition-transform duration-300 group-hover:scale-105">
+                        <Store className="w-4.5 h-4.5 text-amber-400" />
                     </div>
+                    <span className="font-display font-bold text-lg md:text-xl tracking-tight text-slate-900">
+                        ComunitariasCaba
+                    </span>
+                </Link>
+                <UserMenu user={sessionUser} />
+            </header>
 
-                    <div className="mt-8 pt-6 border-t border-zinc-200 flex justify-between items-end bg-zinc-50 -mx-6 md:-mx-8 -mb-6 md:-mb-8 p-6 md:p-8 rounded-b-3xl">
-                        <span className="text-lg font-bold text-zinc-500 uppercase tracking-wider">Total abonado</span>
-                        <span className="text-4xl font-black text-green-700">
-                            ${Number(order.total).toLocaleString("es-AR")}
-                        </span>
-                    </div>
-                </div>
-
-                {/* Information blocks */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-zinc-200">
-                        <h3 className="font-bold text-slate-900 flex items-center gap-2 mb-4 text-xl">
-                            <Store className="w-6 h-6 text-blue-600" />
-                            Sucursal
-                        </h3>
-                        <p className="font-black text-slate-800 text-2xl capitalize">{order.store}</p>
-                        <p className="text-zinc-600 font-medium text-base mt-2">El pedido está procesándose en esta sucursal.</p>
-                    </div>
-
-                    <div className="bg-green-50 rounded-3xl p-6 md:p-8 shadow-sm border border-green-200">
-                        <h3 className="font-bold text-green-900 flex items-center gap-2 mb-4 text-xl">
-                            <CreditCard className="w-6 h-6 text-green-700" />
-                            Pago
-                        </h3>
-                        <p className="font-black text-green-900 text-2xl">Efectivo al recibir</p>
-                        <p className="text-green-800 font-medium text-base mt-2">El pago se realiza en el momento de la entrega o retiro.</p>
-                    </div>
-                </div>
-            </div>
+            <main className="relative z-10 flex-1 w-full max-w-4xl mx-auto px-4 md:px-8 py-8 md:py-10">
+                <CustomerOrderDetail
+                    order={serializedOrder}
+                    storeInfo={storeInfo}
+                    canEdit={canEdit}
+                    catalogProducts={catalogProducts}
+                />
+            </main>
         </div>
     );
 }

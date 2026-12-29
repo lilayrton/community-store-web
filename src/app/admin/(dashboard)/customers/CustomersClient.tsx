@@ -16,6 +16,8 @@ import {
     CheckCircle2,
     ChevronLeft,
     ChevronRight,
+    Clock,
+    ArrowUpDown,
 } from "lucide-react";
 
 export interface CustomerListItem {
@@ -31,9 +33,54 @@ export interface CustomerListItem {
     isActive: boolean;
     createdAt: string;
     ordersCount: number;
+    lastOrderAt: string | null;
 }
 
-type FilterTab = "all" | "malabia" | "alsina" | "sinclair" | "pendiente" | "no_phone";
+type FilterTab = "all" | "malabia" | "alsina" | "sinclair" | "pendiente" | "no_phone" | "inactive_30";
+type SortMode = "name" | "inactive_desc" | "recent_desc";
+
+function getDaysSince(isoDate: string | null): number | null {
+    if (!isoDate) return null;
+    const diffMs = Date.now() - new Date(isoDate).getTime();
+    return Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)));
+}
+
+function formatInactivityLabel(days: number | null): string {
+    if (days === null) return "Sin pedidos";
+    if (days === 0) return "Hoy";
+    if (days === 1) return "Hace 1 día";
+    if (days < 30) return `Hace ${days} días`;
+    const months = Math.floor(days / 30);
+    if (months === 1) return "Hace 1 mes";
+    if (months < 12) return `Hace ${months} meses`;
+    const years = Math.floor(months / 12);
+    return years === 1 ? "Hace +1 año" : `Hace +${years} años`;
+}
+
+function getInactivityBadgeClass(days: number | null): { pill: string; dot: string } {
+    if (days === null) {
+        return {
+            pill: "bg-zinc-500/10 text-zinc-500 ring-zinc-500/20 dark:text-zinc-400",
+            dot: "bg-zinc-400",
+        };
+    }
+    if (days <= 14) {
+        return {
+            pill: "bg-emerald-500/10 text-emerald-700 ring-emerald-500/25 dark:text-emerald-300",
+            dot: "bg-emerald-500",
+        };
+    }
+    if (days <= 45) {
+        return {
+            pill: "bg-amber-500/12 text-amber-700 ring-amber-500/25 dark:text-amber-300",
+            dot: "bg-amber-500",
+        };
+    }
+    return {
+        pill: "bg-rose-500/10 text-rose-700 ring-rose-500/25 dark:text-rose-300",
+        dot: "bg-rose-500",
+    };
+}
 
 interface CustomersClientProps {
     customers: CustomerListItem[];
@@ -44,12 +91,13 @@ const PAGE_SIZE = 40;
 export default function CustomersClient({ customers }: CustomersClientProps) {
     const [search, setSearch] = useState("");
     const [activeTab, setActiveTab] = useState<FilterTab>("all");
+    const [sortMode, setSortMode] = useState<SortMode>("name");
     const [currentPage, setCurrentPage] = useState(1);
 
-    // Reset to page 1 whenever search or filter tab changes
+    // Reset to page 1 whenever search, filter tab, or sort changes
     useEffect(() => {
         setCurrentPage(1);
-    }, [search, activeTab]);
+    }, [search, activeTab, sortMode]);
 
     const counts = useMemo(() => {
         let malabia = 0;
@@ -58,6 +106,7 @@ export default function CustomersClient({ customers }: CustomersClientProps) {
         let pendiente = 0;
         let noPhone = 0;
         let geocoded = 0;
+        let inactive30 = 0;
 
         for (const c of customers) {
             if (c.assignedStore === "malabia") malabia++;
@@ -67,14 +116,17 @@ export default function CustomersClient({ customers }: CustomersClientProps) {
 
             if (!c.phone || !c.phone.trim()) noPhone++;
             if (c.lat !== null && c.lng !== null) geocoded++;
+
+            const days = getDaysSince(c.lastOrderAt);
+            if (days !== null && days >= 30) inactive30++;
         }
 
-        return { malabia, alsina, sinclair, pendiente, noPhone, geocoded };
+        return { malabia, alsina, sinclair, pendiente, noPhone, geocoded, inactive30 };
     }, [customers]);
 
     const filtered = useMemo(() => {
         const q = search.trim().toLowerCase();
-        return customers.filter((c) => {
+        const list = customers.filter((c) => {
             if (activeTab === "malabia" && c.assignedStore !== "malabia") return false;
             if (activeTab === "alsina" && c.assignedStore !== "alsina") return false;
             if (activeTab === "sinclair" && c.assignedStore !== "sinclair") return false;
@@ -86,6 +138,10 @@ export default function CustomersClient({ customers }: CustomersClientProps) {
                 return false;
             }
             if (activeTab === "no_phone" && c.phone && c.phone.trim().length > 0) return false;
+            if (activeTab === "inactive_30") {
+                const days = getDaysSince(c.lastOrderAt);
+                if (days === null || days < 30) return false;
+            }
 
             if (!q) return true;
             return (
@@ -95,7 +151,26 @@ export default function CustomersClient({ customers }: CustomersClientProps) {
                 (c.formattedAddress || c.address || "").toLowerCase().includes(q)
             );
         });
-    }, [customers, search, activeTab]);
+
+        if (sortMode === "inactive_desc") {
+            return [...list].sort((a, b) => {
+                if (!a.lastOrderAt && !b.lastOrderAt) return a.name.localeCompare(b.name);
+                if (!a.lastOrderAt) return 1;
+                if (!b.lastOrderAt) return -1;
+                return new Date(a.lastOrderAt).getTime() - new Date(b.lastOrderAt).getTime();
+            });
+        }
+        if (sortMode === "recent_desc") {
+            return [...list].sort((a, b) => {
+                if (!a.lastOrderAt && !b.lastOrderAt) return a.name.localeCompare(b.name);
+                if (!a.lastOrderAt) return 1;
+                if (!b.lastOrderAt) return -1;
+                return new Date(b.lastOrderAt).getTime() - new Date(a.lastOrderAt).getTime();
+            });
+        }
+
+        return list;
+    }, [customers, search, activeTab, sortMode]);
 
     const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
     const safePage = Math.min(currentPage, totalPages);
@@ -289,30 +364,47 @@ export default function CustomersClient({ customers }: CustomersClientProps) {
                         )}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-1 rounded-xl border border-zinc-200/80 bg-zinc-100/70 p-1 dark:border-white/[0.07] dark:bg-white/[0.03]">
-                        {(
-                            [
-                                { id: "all", label: `Todos (${customers.length})` },
-                                { id: "malabia", label: `Malabia (${counts.malabia})` },
-                                { id: "alsina", label: `Alsina (${counts.alsina})` },
-                                { id: "sinclair", label: `Sinclair (${counts.sinclair})` },
-                                { id: "pendiente", label: `Sin asignar (${counts.pendiente + counts.sinclair})` },
-                                { id: "no_phone", label: `Sin tel. (${counts.noPhone})` },
-                            ] as const
-                        ).map((tab) => (
-                            <button
-                                key={tab.id}
-                                type="button"
-                                onClick={() => setActiveTab(tab.id)}
-                                className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                                    activeTab === tab.id
-                                        ? "bg-white text-zinc-900 shadow-xs dark:bg-indigo-500/20 dark:text-indigo-200"
-                                        : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
-                                }`}
+                    <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-1 rounded-xl border border-zinc-200/80 bg-zinc-100/70 p-1 dark:border-white/[0.07] dark:bg-white/[0.03]">
+                            {(
+                                [
+                                    { id: "all", label: `Todos (${customers.length})` },
+                                    { id: "malabia", label: `Malabia (${counts.malabia})` },
+                                    { id: "alsina", label: `Alsina (${counts.alsina})` },
+                                    { id: "inactive_30", label: `Inactivos +30d (${counts.inactive30})` },
+                                    { id: "sinclair", label: `Sinclair (${counts.sinclair})` },
+                                    { id: "pendiente", label: `Sin asignar (${counts.pendiente + counts.sinclair})` },
+                                    { id: "no_phone", label: `Sin tel. (${counts.noPhone})` },
+                                ] as const
+                            ).map((tab) => (
+                                <button
+                                    key={tab.id}
+                                    type="button"
+                                    onClick={() => setActiveTab(tab.id)}
+                                    className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                                        activeTab === tab.id
+                                            ? "bg-white text-zinc-900 shadow-xs dark:bg-indigo-500/20 dark:text-indigo-200"
+                                            : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
+                                    }`}
+                                >
+                                    {tab.label}
+                                </button>
+                            ))}
+                        </div>
+
+                        <div className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200/80 bg-zinc-50/80 px-2.5 py-1.5 dark:border-white/[0.08] dark:bg-white/[0.04]">
+                            <ArrowUpDown className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                            <select
+                                value={sortMode}
+                                onChange={(e) => setSortMode(e.target.value as SortMode)}
+                                aria-label="Ordenar clientes"
+                                className="bg-transparent text-xs font-semibold text-zinc-700 dark:text-zinc-200 outline-none cursor-pointer"
                             >
-                                {tab.label}
-                            </button>
-                        ))}
+                                <option value="name">Nombre (A–Z)</option>
+                                <option value="inactive_desc">Más tiempo sin pedir</option>
+                                <option value="recent_desc">Pedido más reciente</option>
+                            </select>
+                        </div>
                     </div>
                 </div>
 
@@ -322,10 +414,10 @@ export default function CustomersClient({ customers }: CustomersClientProps) {
                         <thead>
                             <tr className="border-b border-zinc-200/70 dark:border-white/[0.06] bg-zinc-50/70 dark:bg-white/[0.02] font-mono text-[10px] uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
                                 <th className="px-5 py-3.5 font-semibold">Cliente</th>
+                                <th className="px-5 py-3.5 font-semibold">Último pedido</th>
                                 <th className="px-5 py-3.5 font-semibold">Teléfono</th>
                                 <th className="px-5 py-3.5 font-semibold">Dirección</th>
                                 <th className="px-5 py-3.5 font-semibold">Sucursal</th>
-                                <th className="px-5 py-3.5 font-semibold text-center">Pedidos</th>
                                 <th className="px-5 py-3.5 font-semibold text-right">Acciones</th>
                             </tr>
                         </thead>
@@ -340,6 +432,15 @@ export default function CustomersClient({ customers }: CustomersClientProps) {
                                 paginatedCustomers.map((c) => {
                                     const hasPhone = Boolean(c.phone && c.phone.trim());
                                     const hasGeo = c.lat !== null && c.lng !== null;
+                                    const daysSince = getDaysSince(c.lastOrderAt);
+                                    const inactivityStyle = getInactivityBadgeClass(daysSince);
+                                    const formattedLastDate = c.lastOrderAt
+                                        ? new Date(c.lastOrderAt).toLocaleDateString("es-AR", {
+                                              day: "numeric",
+                                              month: "short",
+                                              year: "numeric",
+                                          })
+                                        : null;
                                     return (
                                         <tr
                                             key={c.id}
@@ -351,6 +452,22 @@ export default function CustomersClient({ customers }: CustomersClientProps) {
                                                 </div>
                                                 <div className="text-xs text-zinc-400 mt-0.5">
                                                     {c.email || "Sin email"}
+                                                </div>
+                                            </td>
+                                            <td className="px-5 py-3.5">
+                                                <div className="flex flex-col items-start gap-0.5">
+                                                    <span
+                                                        title={formattedLastDate ? `Último pedido: ${formattedLastDate}` : "Sin pedidos registrados"}
+                                                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${inactivityStyle.pill}`}
+                                                    >
+                                                        <span className={`h-1.5 w-1.5 rounded-full ${inactivityStyle.dot}`} />
+                                                        {formatInactivityLabel(daysSince)}
+                                                    </span>
+                                                    {formattedLastDate && (
+                                                        <span className="font-mono text-[10px] text-zinc-400 pl-1">
+                                                            {formattedLastDate}
+                                                        </span>
+                                                    )}
                                                 </div>
                                             </td>
                                             <td className="px-5 py-3.5">
@@ -379,9 +496,6 @@ export default function CustomersClient({ customers }: CustomersClientProps) {
                                                 </div>
                                             </td>
                                             <td className="px-5 py-3.5">{getStoreBadge(c.assignedStore)}</td>
-                                            <td className="px-5 py-3.5 text-center font-mono text-xs text-zinc-600 dark:text-zinc-300">
-                                                {c.ordersCount}
-                                            </td>
                                             <td className="px-5 py-3.5 text-right">
                                                 <Link
                                                     href={`/admin/customers/${c.id}`}
@@ -455,11 +569,20 @@ export default function CustomersClient({ customers }: CustomersClientProps) {
                                         </div>
                                     </div>
 
-                                    {/* Bottom Row: Orders Count + Edit CTA */}
-                                    <div className="flex items-center justify-between pt-2 border-t border-zinc-100 dark:border-white/[0.05]">
-                                        <span className="font-mono text-[11px] text-zinc-400">
-                                            {c.ordersCount} {c.ordersCount === 1 ? "pedido" : "pedidos"}
-                                        </span>
+                                    {/* Bottom Row: Last Order Inactivity + Edit CTA */}
+                                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-zinc-100 dark:border-white/[0.05]">
+                                        {(() => {
+                                            const daysSince = getDaysSince(c.lastOrderAt);
+                                            const inactivityStyle = getInactivityBadgeClass(daysSince);
+                                            return (
+                                                <span
+                                                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${inactivityStyle.pill}`}
+                                                >
+                                                    <Clock className="w-3 h-3" />
+                                                    {formatInactivityLabel(daysSince)}
+                                                </span>
+                                            );
+                                        })()}
                                         <Link
                                             href={`/admin/customers/${c.id}`}
                                             className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200/80 bg-white px-3.5 py-1.5 text-xs font-semibold text-zinc-700 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-200"

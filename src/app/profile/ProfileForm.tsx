@@ -6,7 +6,6 @@ import {
     Mail,
     Phone,
     MapPin,
-    Lock,
     Save,
     ArrowLeft,
 } from "lucide-react";
@@ -39,8 +38,6 @@ export default function ProfileForm({ customer, orders }: ProfileFormProps) {
         email: customer.email || "",
         phone: customer.phone || "",
         address: customer.address || "",
-        password: "",
-        confirmPassword: ""
     });
 
     const [isSaving, setIsSaving] = useState(false);
@@ -66,17 +63,10 @@ export default function ProfileForm({ customer, orders }: ProfileFormProps) {
                 email: formData.email,
                 phone: formData.phone,
                 address: formData.address,
-                password: formData.password,
-                confirmPassword: formData.confirmPassword
             });
 
             if (result.success) {
                 setMessage({ type: 'success', text: result.message });
-                setFormData(prev => ({
-                    ...prev,
-                    password: "",
-                    confirmPassword: ""
-                }));
                 router.refresh();
             } else {
                 setMessage({ type: 'error', text: result.message });
@@ -200,46 +190,23 @@ export default function ProfileForm({ customer, orders }: ProfileFormProps) {
                             </div>
                         </div>
 
-                        {/* Location & Security Section */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-                            <div className="space-y-6">
-                                <h2 className="text-2xl font-black text-slate-900 border-b border-zinc-100 pb-4">
-                                    Ubicación
-                                </h2>
-                                <div className="space-y-2">
-                                    <label className="text-base font-bold text-slate-800">Dirección de Entrega</label>
-                                    <div className="relative">
-                                        <MapPin className="absolute left-4 top-3.5 w-6 h-6 text-zinc-400" />
-                                        <input
-                                            type="text"
-                                            name="address"
-                                            value={formData.address}
-                                            onChange={handleChange}
-                                            placeholder="Av. Corrientes 1234"
-                                            className="w-full pl-12 pr-4 py-3.5 bg-zinc-50 border border-zinc-200 rounded-xl focus:ring-4 focus:ring-blue-100 focus:border-blue-500 outline-none text-slate-900 font-medium text-lg transition-all"
-                                        />
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className="space-y-6">
-                                <h2 className="text-2xl font-black text-slate-900 border-b border-zinc-100 pb-4">
-                                    Seguridad
-                                </h2>
-                                <div className="space-y-2">
-                                    <label className="text-base font-bold text-slate-800">Cambiar Contraseña</label>
-                                    <div className="relative">
-                                        <Lock className="absolute left-4 top-3.5 w-6 h-6 text-zinc-400" />
-                                        <input
-                                            type="password"
-                                            name="password"
-                                            value={formData.password}
-                                            onChange={handleChange}
-                                            placeholder="Ingresa nueva contraseña"
-                                            className="w-full pl-12 pr-4 py-3.5 bg-zinc-50 border border-zinc-200 rounded-xl focus:ring-4 focus:ring-blue-100 focus:border-blue-500 outline-none text-slate-900 font-medium text-lg transition-all"
-                                        />
-                                    </div>
-                                    <p className="text-sm text-zinc-500 font-medium mt-1">Deja esto en blanco si no quieres cambiarla.</p>
+                        {/* Location Section */}
+                        <div className="space-y-6">
+                            <h2 className="text-2xl font-black text-slate-900 border-b border-zinc-100 pb-4">
+                                Ubicación
+                            </h2>
+                            <div className="space-y-2">
+                                <label className="text-base font-bold text-slate-800">Dirección de Entrega</label>
+                                <div className="relative">
+                                    <MapPin className="absolute left-4 top-3.5 w-6 h-6 text-zinc-400" />
+                                    <input
+                                        type="text"
+                                        name="address"
+                                        value={formData.address}
+                                        onChange={handleChange}
+                                        placeholder="Av. Corrientes 1234"
+                                        className="w-full pl-12 pr-4 py-3.5 bg-zinc-50 border border-zinc-200 rounded-xl focus:ring-4 focus:ring-blue-100 focus:border-blue-500 outline-none text-slate-900 font-medium text-lg transition-all"
+                                    />
                                 </div>
                             </div>
                         </div>

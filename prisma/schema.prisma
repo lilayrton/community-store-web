@@ -28,12 +28,14 @@ model User {
   phone            String?
   isActive  Boolean  @default(true)
   assignedStore String @default("alsina") // "alsina" or "malabia"
-  oldId     Int?     @unique // Guardamos el ID del sistema viejo por si a futuro migramos el historial de pedidos
-  lastLogin DateTime?
+  oldId             Int?      @unique // Guardamos el ID del sistema viejo por si a futuro migramos el historial de pedidos
+  legacyLastOrderAt DateTime? // Fecha del último pedido importado del sistema anterior (2026)
+  lastLogin         DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  orders    Order[]
-  cart      Cart?
+  orders            Order[]
+  cart              Cart?
+  pushSubscriptions PushSubscription[]
 }
 
 model Product {
@@ -169,4 +171,18 @@ model Cart {
   deliveryMethod String   @default("pickup")
   items          Json     // Array of { productId: string, quantity: number }
   updatedAt      DateTime @updatedAt
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
 }

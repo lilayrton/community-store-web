@@ -22,7 +22,9 @@ import {
     Home,
     Receipt,
     AlertCircle,
+    ArrowLeft,
 } from "lucide-react";
+import Link from "next/link";
 
 export type Product = {
     id: string;
@@ -88,6 +90,7 @@ export default function StoreClient({
     const [isInitialized, setIsInitialized] = useState(false);
 
     // Direct order confirmation states
+    const [showConfirmModal, setShowConfirmModal] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [submitError, setSubmitError] = useState<string | null>(null);
     const [confirmedOrder, setConfirmedOrder] = useState<{
@@ -276,7 +279,7 @@ export default function StoreClient({
         document.getElementById("cart-section")?.scrollIntoView({ behavior: "smooth" });
     };
 
-    const handleConfirmOrder = async () => {
+    const handleConfirmOrderClick = () => {
         if (cart.length === 0 || isSubmitting) return;
 
         // Si es invitado (no logueado), lo mandamos al formulario de checkout para que cargue sus datos
@@ -292,6 +295,13 @@ export default function StoreClient({
             setSubmitError("Ingresá tu dirección para poder enviarte el pedido.");
             return;
         }
+
+        setSubmitError(null);
+        setShowConfirmModal(true);
+    };
+
+    const submitConfirmedOrder = async () => {
+        if (cart.length === 0 || isSubmitting || !customerProfile) return;
 
         // Cancelar cualquier sync pendiente del carrito para que no pise el borrado
         if (syncTimerRef.current) {
@@ -333,14 +343,17 @@ export default function StoreClient({
                 };
                 localStorage.removeItem("checkout_cart");
                 localStorage.removeItem("checkout_delivery");
+                setShowConfirmModal(false);
                 setCart([]);
                 setOrderNote("");
                 setConfirmedOrder(summary);
                 window.scrollTo({ top: 0, behavior: "smooth" });
             } else {
+                setShowConfirmModal(false);
                 setSubmitError(result.error || "Hubo un error al confirmar el pedido.");
             }
         } catch {
+            setShowConfirmModal(false);
             setSubmitError("Error de conexión. Intentá nuevamente.");
         } finally {
             setIsSubmitting(false);
@@ -403,8 +416,8 @@ export default function StoreClient({
                     <div className="space-y-3">
                         <button
                             type="button"
-                            onClick={() => router.push("/account/orders")}
-                            className="w-full flex items-center justify-center gap-2 py-3.5 bg-slate-900 text-white rounded-xl font-bold text-base hover:bg-slate-800 transition-colors shadow-md touch-manipulation"
+                            onClick={() => router.push("/orders")}
+                            className="w-full flex items-center justify-center gap-2 py-3.5 bg-slate-900 text-white rounded-xl font-bold text-base hover:bg-slate-800 transition-colors shadow-md touch-manipulation cursor-pointer"
                         >
                             <Receipt className="w-5 h-5" />
                             Ver mis pedidos
@@ -434,11 +447,23 @@ export default function StoreClient({
         <div className="min-h-screen bg-[#f8f9fa] font-sans text-zinc-900 pb-24 lg:pb-8">
             {/* Header */}
             <header className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-zinc-200 shadow-sm">
-                <div className="max-w-7xl mx-auto px-4 py-3.5 flex items-center justify-between gap-4">
-                    <h1 className="text-xl md:text-2xl font-black text-zinc-800 tracking-tight hidden md:flex items-center gap-2 uppercase">
-                        <StoreIcon className="w-6 h-6 text-blue-600" />
-                        {storeName}
-                    </h1>
+                <div className="max-w-7xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3 md:gap-4">
+                    <div className="flex items-center gap-2.5 md:gap-3 shrink-0">
+                        <Link
+                            href="/"
+                            title="Volver al inicio"
+                            aria-label="Volver al inicio"
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-zinc-200 bg-zinc-50 hover:bg-zinc-100 hover:border-zinc-300 text-zinc-700 hover:text-zinc-950 font-bold text-sm transition-all touch-manipulation"
+                        >
+                            <ArrowLeft className="w-4 h-4 shrink-0" />
+                            <span className="hidden sm:inline">Inicio</span>
+                        </Link>
+
+                        <h1 className="text-xl md:text-2xl font-black text-zinc-800 tracking-tight hidden md:flex items-center gap-2 uppercase">
+                            <StoreIcon className="w-6 h-6 text-blue-600" />
+                            {storeName}
+                        </h1>
+                    </div>
 
                     <div className="flex-1 max-w-lg relative">
                         <Search className="absolute left-4 top-3 w-5 h-5 text-zinc-400 pointer-events-none" />
@@ -762,8 +787,8 @@ export default function StoreClient({
                             <button
                                 type="button"
                                 disabled={cart.length === 0 || isSubmitting}
-                                onClick={handleConfirmOrder}
-                                className="w-full py-4 bg-green-600 hover:bg-green-700 text-white rounded-xl font-black text-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-green-600/30 active:scale-[0.98] uppercase tracking-wider flex items-center justify-center gap-2 touch-manipulation select-none"
+                                onClick={handleConfirmOrderClick}
+                                className="w-full py-4 bg-green-600 hover:bg-green-700 text-white rounded-xl font-black text-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-green-600/30 active:scale-[0.98] uppercase tracking-wider flex items-center justify-center gap-2 touch-manipulation select-none cursor-pointer"
                             >
                                 {isSubmitting ? (
                                     <>
@@ -842,6 +867,120 @@ export default function StoreClient({
                                         Sumar al Pedido
                                     </button>
                                 </div>
+                            </div>
+                        </div>
+                    </div>,
+                    document.body
+                )}
+
+            {/* Order Confirmation Safeguard Modal */}
+            {showConfirmModal &&
+                typeof document !== "undefined" &&
+                createPortal(
+                    <div
+                        className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs"
+                        onClick={() => !isSubmitting && setShowConfirmModal(false)}
+                    >
+                        <div
+                            className="bg-white rounded-3xl shadow-2xl border border-zinc-200 max-w-md w-full p-6 sm:p-7 space-y-5"
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            <div className="flex items-start justify-between gap-3">
+                                <div className="flex items-center gap-3">
+                                    <div className="w-11 h-11 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center shrink-0">
+                                        <ShoppingBag className="w-5 h-5" />
+                                    </div>
+                                    <div>
+                                        <h2 className="font-display text-xl font-extrabold text-slate-900">
+                                            ¿Confirmar pedido?
+                                        </h2>
+                                        <p className="text-sm text-zinc-500 font-medium">
+                                            Revisá los datos antes de enviarlo
+                                        </p>
+                                    </div>
+                                </div>
+                                <button
+                                    type="button"
+                                    disabled={isSubmitting}
+                                    onClick={() => setShowConfirmModal(false)}
+                                    className="p-1.5 rounded-xl text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 transition-colors cursor-pointer disabled:opacity-40"
+                                    aria-label="Cerrar"
+                                >
+                                    <X className="w-5 h-5" />
+                                </button>
+                            </div>
+
+                            <div className="bg-zinc-50 border border-zinc-200/80 rounded-2xl p-4 space-y-2.5 text-sm">
+                                <div className="flex justify-between gap-2">
+                                    <span className="text-zinc-500 font-medium">Sucursal</span>
+                                    <span className="font-bold text-slate-900">{storeName}</span>
+                                </div>
+                                <div className="flex justify-between gap-2">
+                                    <span className="text-zinc-500 font-medium">Productos</span>
+                                    <span className="font-bold text-slate-900">
+                                        {cart.length} {cart.length === 1 ? "ítem" : "ítems"} ({totalItemsCount}{" "}
+                                        {totalItemsCount === 1 ? "u." : "u."})
+                                    </span>
+                                </div>
+                                <div className="flex justify-between gap-2">
+                                    <span className="text-zinc-500 font-medium">Modalidad</span>
+                                    <span className="font-bold text-slate-900">
+                                        {deliveryMethod === "delivery"
+                                            ? "Envío a domicilio"
+                                            : "Retiro en sucursal"}
+                                    </span>
+                                </div>
+                                {deliveryMethod === "delivery" && deliveryAddress.trim() && (
+                                    <div className="flex justify-between gap-2">
+                                        <span className="text-zinc-500 font-medium shrink-0">Dirección</span>
+                                        <span className="font-semibold text-slate-800 text-right">
+                                            {deliveryAddress.trim()}
+                                        </span>
+                                    </div>
+                                )}
+                                {orderNote.trim() && (
+                                    <div className="flex justify-between gap-2">
+                                        <span className="text-zinc-500 font-medium shrink-0">Nota</span>
+                                        <span className="font-medium text-slate-700 text-right line-clamp-2">
+                                            {orderNote.trim()}
+                                        </span>
+                                    </div>
+                                )}
+                                <div className="flex justify-between items-baseline pt-2.5 border-t border-zinc-200">
+                                    <span className="font-bold text-slate-900 text-base">Total Final</span>
+                                    <span className="font-mono text-2xl font-black text-emerald-700">
+                                        ${formatPrice(finalTotal)}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div className="flex flex-col-reverse sm:flex-row gap-2.5 pt-1">
+                                <button
+                                    type="button"
+                                    disabled={isSubmitting}
+                                    onClick={() => setShowConfirmModal(false)}
+                                    className="flex-1 py-3 px-4 rounded-xl border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-700 font-bold text-sm transition-colors cursor-pointer disabled:opacity-50"
+                                >
+                                    Volver a revisar
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={isSubmitting}
+                                    onClick={submitConfirmedOrder}
+                                    className="flex-[1.4] py-3 px-4 rounded-xl bg-green-600 hover:bg-green-700 text-white font-bold text-sm shadow-md shadow-green-600/25 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                                >
+                                    {isSubmitting ? (
+                                        <>
+                                            <Loader2 className="w-4 h-4 animate-spin" />
+                                            Confirmando...
+                                        </>
+                                    ) : (
+                                        <>
+                                            <CheckCircle2 className="w-4 h-4" />
+                                            Sí, confirmar pedido
+                                        </>
+                                    )}
+                                </button>
                             </div>
                         </div>
                     </div>,

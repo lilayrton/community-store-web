@@ -56,7 +56,10 @@ export async function createOrder(cart: CartItem[], customer: CustomerInfo) {
     }
 
     const sessionUser = await getCurrentUser();
-    const isAdmin = sessionUser?.role === 'ADMIN';
+    if (!sessionUser) {
+        return { success: false, error: "Debés iniciar sesión para realizar un pedido." };
+    }
+    const isAdmin = sessionUser.role === 'ADMIN';
 
     try {
         // 1. Transaction to ensure integrity
@@ -214,7 +217,8 @@ export async function createOrder(cart: CartItem[], customer: CustomerInfo) {
         });
 
         revalidatePath("/admin/orders");
-        revalidatePath("/account/orders");
+        revalidatePath("/orders");
+        revalidatePath("/");
         return { success: true, orderId: result.id };
 
     } catch (error: any) {

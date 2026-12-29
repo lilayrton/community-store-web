@@ -24,6 +24,7 @@ import {
     Sparkles,
     ExternalLink,
     FileSpreadsheet,
+    Bell,
 } from 'lucide-react';
 
 interface NavItem {
@@ -64,6 +65,7 @@ const salesItems: NavItem[] = [
 ];
 
 const systemItems: NavItem[] = [
+    { href: '/admin/notifications', label: 'Notificaciones', badge: 'Nuevo', icon: Bell },
     { href: '/admin/settings', label: 'Configuración', icon: Settings },
     { href: '/admin/users', label: 'Usuarios', icon: Users },
 ];
@@ -112,16 +114,51 @@ export default function Sidebar() {
             {/* Brand Header */}
             <div className="flex items-center justify-between border-b border-zinc-200/70 px-5 py-5 dark:border-white/[0.06]">
                 <Link href="/admin" className="group flex items-center gap-3">
-                    <div className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-blue-600 text-white shadow-lg shadow-indigo-500/25 transition-transform duration-300 group-hover:scale-105">
-                        <Store className="h-4.5 w-4.5" />
-                        <span className="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-inset ring-white/25" />
+                    <div className="relative flex h-9 w-9 items-center justify-center rounded-[10px] bg-zinc-950 text-white shadow-[0_2px_10px_-2px_rgba(0,0,0,0.45)] ring-1 ring-zinc-900/10 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:shadow-[0_6px_16px_-4px_rgba(245,158,11,0.28)] dark:bg-[#12141c] dark:ring-white/12">
+                        {/* Subtle top metallic sheen */}
+                        <span className="pointer-events-none absolute inset-0 rounded-[10px] bg-gradient-to-b from-white/[0.12] via-transparent to-transparent" />
+                        {/* Custom geometric "C" monogram + amber hub diamond */}
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            className="relative h-5 w-5"
+                            aria-hidden="true"
+                        >
+                            {/* Outer architectural C bracket */}
+                            <path
+                                d="M16.5 6.75A6.5 6.5 0 1 0 16.5 17.25"
+                                stroke="currentColor"
+                                strokeWidth="2.4"
+                                strokeLinecap="round"
+                            />
+                            {/* Inner fine arc accent */}
+                            <path
+                                d="M14.2 9.4A3.4 3.4 0 1 0 14.2 14.6"
+                                stroke="currentColor"
+                                strokeOpacity="0.35"
+                                strokeWidth="1.4"
+                                strokeLinecap="round"
+                            />
+                            {/* Warm amber diamond hub */}
+                            <rect
+                                x="14.75"
+                                y="9.75"
+                                width="4.5"
+                                height="4.5"
+                                rx="1"
+                                transform="rotate(45 17 12)"
+                                className="fill-amber-400 transition-transform duration-300 origin-[17px_12px] group-hover:scale-110"
+                            />
+                        </svg>
                     </div>
                     <div>
                         <span className="font-display block text-base font-bold tracking-tight text-zinc-900 dark:text-white">
                             Comunitarias
                         </span>
-                        <span className="font-mono text-[10px] font-medium uppercase tracking-widest text-indigo-600 dark:text-indigo-400">
-                            CABA · Admin
+                        <span className="flex items-center gap-1.5 font-mono text-[10px] font-medium uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
+                            <span>CABA</span>
+                            <span className="h-1 w-1 rounded-full bg-amber-500" />
+                            <span>Admin</span>
                         </span>
                     </div>
                 </Link>

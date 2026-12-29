@@ -229,6 +229,7 @@ export async function getProductsForOrder(query: string) {
         const plainProducts = products.map((p: any) => ({
             ...p,
             price: Number(p.price),
+            costPrice: p.costPrice ? Number(p.costPrice) : null,
             unitPrice: p.unitPrice ? Number(p.unitPrice) : null,
         }));
 
