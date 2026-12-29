@@ -2,12 +2,14 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
     return {
+        id: "/",
         name: "ComunitariasCaba",
         short_name: "Comunitarias",
         description: "Portal exclusivo de compras comunitarias mayoristas",
         start_url: "/",
         scope: "/",
         display: "standalone",
+        display_override: ["standalone", "minimal-ui"],
         orientation: "portrait",
         background_color: "#09090b",
         theme_color: "#09090b",
