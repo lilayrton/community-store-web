@@ -1,5 +1,9 @@
-import webpush from "web-push";
+import * as webpushNamespace from "web-push";
 import { prisma } from "@/lib/prisma";
+
+const webpush =
+    (webpushNamespace as unknown as { default?: typeof webpushNamespace }).default ??
+    webpushNamespace;
 
 let isConfigured = false;
 
