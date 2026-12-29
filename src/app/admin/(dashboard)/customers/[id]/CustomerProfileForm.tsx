@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import PremiumSelect from "@/components/admin/PremiumSelect";
 import {
     User,
     Mail,
@@ -327,20 +328,19 @@ export default function CustomerProfileForm({ customer, orders }: CustomerProfil
                                 </h2>
                                 <div className="space-y-2">
                                     <label className="text-sm font-medium text-zinc-700 dark:text-zinc-300">Sucursal Preferida</label>
-                                    <div className="relative">
-                                        <ShoppingBag className="absolute left-3 top-2.5 w-5 h-5 text-zinc-400" />
-                                        <select
-                                            name="assignedStore"
-                                            value={formData.assignedStore}
-                                            onChange={handleChange}
-                                            className="w-full pl-10 pr-4 py-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-zinc-900 dark:text-zinc-100 appearance-none cursor-pointer"
-                                        >
-                                            <option value="alsina">Sucursal Alsina</option>
-                                            <option value="malabia">Sucursal Malabia</option>
-                                            <option value="sinclair">Sinclair (revisar)</option>
-                                            <option value="pendiente">Pendiente de asignar</option>
-                                        </select>
-                                    </div>
+                                    <PremiumSelect
+                                        fullWidth
+                                        value={formData.assignedStore}
+                                        onChange={(val) =>
+                                            setFormData((prev) => ({ ...prev, assignedStore: val }))
+                                        }
+                                        options={[
+                                            { value: "alsina", label: "Sucursal Alsina", dotClassName: "bg-sky-500" },
+                                            { value: "malabia", label: "Sucursal Malabia", dotClassName: "bg-violet-500" },
+                                            { value: "sinclair", label: "Sinclair (revisar)", dotClassName: "bg-amber-500" },
+                                            { value: "pendiente", label: "Pendiente de asignar", dotClassName: "bg-zinc-400" },
+                                        ]}
+                                    />
                                     <p className="text-xs text-zinc-500">Determina la sucursal "home" del cliente.</p>
                                 </div>
                             </div>

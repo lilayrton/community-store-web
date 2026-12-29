@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo, useRef } from "react";
+import Link from "next/link";
 import PageHeader from "@/components/admin/PageHeader";
 import {
     Search,
@@ -12,6 +13,7 @@ import {
     CheckCircle2,
     EyeOff,
     Layers,
+    ImagePlus,
 } from "lucide-react";
 import {
     getAllSystemProducts,
@@ -232,31 +234,41 @@ export default function ProductsPage() {
                         )}
                     </div>
 
-                    {/* Status Filter Segmented Control */}
-                    <div className="flex items-center gap-1 rounded-xl border border-zinc-200/80 bg-zinc-100/70 p-1 dark:border-white/[0.07] dark:bg-white/[0.03] self-start md:self-auto">
-                        {(
-                            [
-                                { id: "all", label: "Todos" },
-                                { id: "active", label: "Activos" },
-                                { id: "inactive", label: "Inactivos" },
-                            ] as const
-                        ).map((tab) => {
-                            const selected = statusFilter === tab.id;
-                            return (
-                                <button
-                                    key={tab.id}
-                                    type="button"
-                                    onClick={() => setStatusFilter(tab.id)}
-                                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200 ${
-                                        selected
-                                            ? "bg-white text-zinc-900 shadow-xs dark:bg-indigo-500/20 dark:text-indigo-200"
-                                            : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
-                                    }`}
-                                >
-                                    {tab.label}
-                                </button>
-                            );
-                        })}
+                    <div className="flex flex-wrap items-center gap-2.5 self-start md:self-auto">
+                        {/* Status Filter Segmented Control */}
+                        <div className="flex items-center gap-1 rounded-xl border border-zinc-200/80 bg-zinc-100/70 p-1 dark:border-white/[0.07] dark:bg-white/[0.03]">
+                            {(
+                                [
+                                    { id: "all", label: "Todos" },
+                                    { id: "active", label: "Activos" },
+                                    { id: "inactive", label: "Inactivos" },
+                                ] as const
+                            ).map((tab) => {
+                                const selected = statusFilter === tab.id;
+                                return (
+                                    <button
+                                        key={tab.id}
+                                        type="button"
+                                        onClick={() => setStatusFilter(tab.id)}
+                                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200 ${
+                                            selected
+                                                ? "bg-white text-zinc-900 shadow-xs dark:bg-indigo-500/20 dark:text-indigo-200"
+                                                : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
+                                        }`}
+                                    >
+                                        {tab.label}
+                                    </button>
+                                );
+                            })}
+                        </div>
+
+                        <Link
+                            href="/admin/products/import-photos"
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-500/25 bg-indigo-500/10 hover:bg-indigo-500/20 px-3 py-2 text-xs font-bold text-indigo-700 dark:text-indigo-300 transition-colors"
+                        >
+                            <ImagePlus className="w-3.5 h-3.5" />
+                            Importar fotos (PDF)
+                        </Link>
                     </div>
                 </div>
 

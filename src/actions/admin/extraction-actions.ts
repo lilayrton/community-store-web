@@ -35,11 +35,24 @@ export interface ExtractionCycleOption {
     endDate: string | null;
 }
 
+export interface ExtractionOrderOption {
+    id: string;
+    shortId: string;
+    customerName: string;
+    store: string;
+    total: number;
+    itemsCount: number;
+    createdAt: string;
+}
+
 export interface ExtractionResponse {
     cycles: ExtractionCycleOption[];
     selectedCycleId: string | null;
     selectedCycleName: string | null;
     totalOrdersCount: number;
+    cycleOrdersCount: number;
+    orders: ExtractionOrderOption[];
+    selectedOrderIds: string[] | null;
     groups: ProviderExtractionGroup[];
 }
 
@@ -67,7 +80,8 @@ function getUnitLabel(packageType?: string | null): { label: string; isFraction:
 
 export async function getExtractionData(
     requestedCycleId?: string,
-    storeFilter: string = "all"
+    storeFilter: string = "all",
+    selectedOrderIds?: string[] | null
 ): Promise<ExtractionResponse> {
     const user = await getCurrentUser();
     if (!user || user.role !== "ADMIN") {
@@ -106,11 +120,14 @@ export async function getExtractionData(
             selectedCycleId: null,
             selectedCycleName: null,
             totalOrdersCount: 0,
+            cycleOrdersCount: 0,
+            orders: [],
+            selectedOrderIds: null,
             groups: [],
         };
     }
 
-    const orderWhere: Record<string, unknown> = {
+    const baseOrderWhere: Record<string, unknown> = {
         status: { not: "CANCELLED" },
         OR: [
             { cycleId: selectedCycle.id },
@@ -125,13 +142,33 @@ export async function getExtractionData(
     };
 
     if (storeFilter && storeFilter !== "all") {
-        orderWhere.store = storeFilter;
+        baseOrderWhere.store = storeFilter;
     }
 
-    const [totalOrdersCount, orderItems] = await Promise.all([
-        prisma.order.count({ where: orderWhere }),
+    const cleanSelectedIds =
+        Array.isArray(selectedOrderIds) && selectedOrderIds.length > 0
+            ? Array.from(new Set(selectedOrderIds))
+            : null;
+
+    const itemOrderWhere: Record<string, unknown> = cleanSelectedIds
+        ? { ...baseOrderWhere, id: { in: cleanSelectedIds } }
+        : baseOrderWhere;
+
+    const [cycleOrders, orderItems] = await Promise.all([
+        prisma.order.findMany({
+            where: baseOrderWhere,
+            orderBy: { createdAt: "desc" },
+            select: {
+                id: true,
+                store: true,
+                total: true,
+                createdAt: true,
+                user: { select: { name: true } },
+                _count: { select: { items: true } },
+            },
+        }),
         prisma.orderItem.findMany({
-            where: { order: orderWhere },
+            where: { order: itemOrderWhere },
             select: {
                 quantity: true,
                 order: {
@@ -150,6 +187,24 @@ export async function getExtractionData(
             },
         }),
     ]);
+
+    const serializedOrders: ExtractionOrderOption[] = cycleOrders.map((o) => ({
+        id: o.id,
+        shortId: o.id.slice(-6).toUpperCase(),
+        customerName: o.user?.name?.trim() || "Cliente sin nombre",
+        store: o.store || "alsina",
+        total: Number(o.total),
+        itemsCount: o._count.items,
+        createdAt: o.createdAt.toISOString(),
+    }));
+
+    const validOrderIdSet = new Set(cycleOrders.map((o) => o.id));
+    const effectiveSelectedIds = cleanSelectedIds
+        ? cleanSelectedIds.filter((id) => validOrderIdSet.has(id))
+        : null;
+    const totalOrdersCount = effectiveSelectedIds
+        ? effectiveSelectedIds.length
+        : cycleOrders.length;
 
     const productMap = new Map<string, ExtractedProductRow>();
 
@@ -223,6 +278,12 @@ export async function getExtractionData(
         selectedCycleId: selectedCycle.id,
         selectedCycleName: selectedCycle.name,
         totalOrdersCount,
+        cycleOrdersCount: cycleOrders.length,
+        orders: serializedOrders,
+        selectedOrderIds:
+            effectiveSelectedIds && effectiveSelectedIds.length > 0
+                ? effectiveSelectedIds
+                : null,
         groups,
     };
 }

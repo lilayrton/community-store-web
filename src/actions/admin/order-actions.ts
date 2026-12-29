@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
 import { revalidatePath } from "next/cache";
+import { getStockUnitsForOrderItem } from "@/lib/stock-utils";
 
 const ALLOWED_ORDER_STATUSES = ["PENDING", "PREPARING", "READY", "COMPLETED", "CANCELLED"] as const;
 
@@ -173,7 +174,8 @@ export async function createAdminOrder(payload: {
             // Decrement stock & log for tracked (Quintero) products
             for (const item of validItems) {
                 if (item.product.isStockTracked) {
-                    const newStock = item.product.stock - item.quantity;
+                    const unitsToDeduct = getStockUnitsForOrderItem(item.product, item.quantity);
+                    const newStock = item.product.stock - unitsToDeduct;
                     await tx.product.update({
                         where: { id: item.product.id },
                         data: { stock: newStock },
@@ -185,7 +187,7 @@ export async function createAdminOrder(payload: {
                             productName: item.product.name,
                             oldStock: item.product.stock,
                             newStock,
-                            change: -item.quantity,
+                            change: -unitsToDeduct,
                             username: `Admin (Pedido Manual)`,
                             referenceId: order.id,
                         },
@@ -256,7 +258,8 @@ export async function updateOrderItemQuantity(orderId: string, itemId: string, n
             const diff = newQuantity - item.quantity;
 
             if (diff !== 0 && item.product.isStockTracked) {
-                const newStock = item.product.stock - diff;
+                const unitsDiff = getStockUnitsForOrderItem(item.product, diff);
+                const newStock = item.product.stock - unitsDiff;
                 
                 if (newStock < 0) {
                     warning = `Atención: El stock de ${item.product.name} quedó en negativo (${newStock}).`;
@@ -273,7 +276,7 @@ export async function updateOrderItemQuantity(orderId: string, itemId: string, n
                         productName: item.product.name,
                         oldStock: item.product.stock,
                         newStock: newStock,
-                        change: -diff,
+                        change: -unitsDiff,
                         referenceId: orderId,
                         username: "Admin (Edición Pedido)",
                     }
@@ -316,7 +319,8 @@ export async function removeOrderItem(orderId: string, itemId: string) {
             if (!item) throw new Error("Item no encontrado");
 
             if (item.product.isStockTracked) {
-                const newStock = item.product.stock + item.quantity;
+                const unitsToRestore = getStockUnitsForOrderItem(item.product, item.quantity);
+                const newStock = item.product.stock + unitsToRestore;
                 
                 await tx.product.update({
                     where: { id: item.productId },
@@ -329,7 +333,7 @@ export async function removeOrderItem(orderId: string, itemId: string) {
                         productName: item.product.name,
                         oldStock: item.product.stock,
                         newStock: newStock,
-                        change: item.quantity,
+                        change: unitsToRestore,
                         referenceId: orderId,
                         username: "Admin (Eliminación Ítem)",
                     }
@@ -387,7 +391,8 @@ export async function addOrderItemToOrder(orderId: string, productId: string, qu
             }
 
             if (product.isStockTracked) {
-                const newStock = product.stock - quantity;
+                const unitsToDeduct = getStockUnitsForOrderItem(product, quantity);
+                const newStock = product.stock - unitsToDeduct;
                 
                 if (newStock < 0) {
                     warning = `Atención: El stock de ${product.name} quedó en negativo (${newStock}).`;
@@ -404,7 +409,7 @@ export async function addOrderItemToOrder(orderId: string, productId: string, qu
                         productName: product.name,
                         oldStock: product.stock,
                         newStock: newStock,
-                        change: -quantity,
+                        change: -unitsToDeduct,
                         referenceId: orderId,
                         username: "Admin (Agregado Pedido)",
                     }

@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
+import { getStockUnitsForOrderItem } from "@/lib/stock-utils";
 
 export async function deleteOrder(orderId: string) {
     try {
@@ -19,7 +20,8 @@ export async function deleteOrder(orderId: string) {
             // 2. Restore Stock for Tracked Items
             for (const item of order.items) {
                 if (item.product && item.product.isStockTracked) {
-                    const newStock = item.product.stock + item.quantity;
+                    const unitsToRestore = getStockUnitsForOrderItem(item.product, item.quantity);
+                    const newStock = item.product.stock + unitsToRestore;
 
                     // Increment Stock
                     await tx.product.update({
@@ -34,7 +36,7 @@ export async function deleteOrder(orderId: string) {
                             productName: item.product.name,
                             oldStock: item.product.stock,
                             newStock: newStock,
-                            change: item.quantity, // Positive change (restoration)
+                            change: unitsToRestore, // Positive change (restoration)
                             username: "Admin / Eliminación",
                             referenceId: `DEL-${order.id.slice(0, 8)}`, // Custom ref to indicate deletion
                             createdAt: new Date()

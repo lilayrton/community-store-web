@@ -3,6 +3,7 @@
 import { useState, useMemo, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import PremiumSelect from "@/components/admin/PremiumSelect";
 import {
     ArrowLeft,
     Search,
@@ -341,17 +342,19 @@ export default function NewAdminOrderClient({
                                     <Store className="w-3.5 h-3.5" />
                                     Sucursal del pedido
                                 </label>
-                                <select
+                                <PremiumSelect
+                                    fullWidth
                                     value={storeSlug}
-                                    onChange={(e) => setStoreSlug(e.target.value)}
-                                    className="w-full rounded-xl border border-zinc-200/80 bg-white px-3 py-2 text-sm font-semibold text-zinc-900 outline-none focus:border-indigo-500 dark:border-white/10 dark:bg-white/[0.04] dark:text-white"
-                                >
-                                    {stores.map((s) => (
-                                        <option key={s.slug} value={s.slug} className="text-zinc-900">
-                                            {s.name}
-                                        </option>
-                                    ))}
-                                </select>
+                                    onChange={setStoreSlug}
+                                    options={stores.map((s) => ({
+                                        value: s.slug,
+                                        label: s.name,
+                                        dotClassName:
+                                            s.slug === "malabia"
+                                                ? "bg-violet-500"
+                                                : "bg-sky-500",
+                                    }))}
+                                />
                             </div>
 
                             <div className="space-y-1.5">
@@ -359,17 +362,20 @@ export default function NewAdminOrderClient({
                                     <Calendar className="w-3.5 h-3.5" />
                                     Ciclo comunitario
                                 </label>
-                                <select
+                                <PremiumSelect
+                                    fullWidth
                                     value={cycleId}
-                                    onChange={(e) => setCycleId(e.target.value)}
-                                    className="w-full rounded-xl border border-zinc-200/80 bg-white px-3 py-2 text-sm font-semibold text-zinc-900 outline-none focus:border-indigo-500 dark:border-white/10 dark:bg-white/[0.04] dark:text-white"
-                                >
-                                    {cycles.map((c) => (
-                                        <option key={c.id} value={c.id} className="text-zinc-900">
-                                            {c.name} {c.status === "OPEN" ? "(Abierto)" : "(Cerrado)"}
-                                        </option>
-                                    ))}
-                                </select>
+                                    onChange={setCycleId}
+                                    options={cycles.map((c) => ({
+                                        value: c.id,
+                                        label: c.name,
+                                        badge: c.status === "OPEN" ? "Abierto" : "Cerrado",
+                                        dotClassName:
+                                            c.status === "OPEN"
+                                                ? "bg-emerald-500"
+                                                : "bg-zinc-400",
+                                    }))}
+                                />
                             </div>
                         </div>
                     </section>

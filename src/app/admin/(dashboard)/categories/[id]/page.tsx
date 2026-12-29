@@ -1,7 +1,8 @@
 import PageHeader from "@/components/admin/PageHeader";
 import Link from "next/link";
 
-export default function EditCategoryPage({ params }: { params: { id: string } }) {
+export default async function EditCategoryPage({ params }: { params: Promise<{ id: string }> }) {
+    await params;
     return (
         <div className="p-8 max-w-5xl mx-auto">
             <div className="mb-8 flex items-center justify-between">

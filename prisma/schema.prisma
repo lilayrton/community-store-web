@@ -41,6 +41,7 @@ model Product {
   name        String
   description String?
   price       Decimal
+  costPrice   Decimal? // Precio de costo unitario/display (usado en Gestión Quintero)
   image       String?
   category    String
   format      String?  // Visual label: "Display x20 uni"

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
+import PremiumSelect from "@/components/admin/PremiumSelect";
 import {
     X,
     Search,
@@ -266,23 +267,24 @@ export default function ImportProviderModal({
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                         <div className="flex items-center gap-2 flex-1 min-w-[200px]">
                                             <History className="w-4 h-4 text-indigo-500 shrink-0" />
-                                            <select
+                                            <PremiumSelect
+                                                fullWidth
+                                                size="sm"
                                                 value={selectedVersion}
-                                                onChange={(e) => handleVersionChange(e.target.value)}
-                                                className="flex-1 rounded-xl border border-zinc-200/80 bg-zinc-50 px-3 py-2 text-xs font-semibold text-zinc-900 outline-none focus:border-indigo-500 dark:border-white/10 dark:bg-white/[0.04] dark:text-white"
-                                            >
-                                                {snapshots.map((s) => (
-                                                    <option key={s.id} value={s.id} className="text-zinc-900">
-                                                        Versión del{" "}
-                                                        {new Date(s.createdAt).toLocaleDateString("es-AR")}
-                                                        {s.cycleName ? ` (${s.cycleName})` : ""} · {s.itemCount}{" "}
-                                                        prod.
-                                                    </option>
-                                                ))}
-                                                <option value="all" className="text-zinc-900">
-                                                    Todos los productos de {selectedProvider} ({allProducts.length})
-                                                </option>
-                                            </select>
+                                                onChange={handleVersionChange}
+                                                options={[
+                                                    ...snapshots.map((s) => ({
+                                                        value: s.id,
+                                                        label: `Versión del ${new Date(s.createdAt).toLocaleDateString("es-AR")}${s.cycleName ? ` (${s.cycleName})` : ""}`,
+                                                        badge: `${s.itemCount} prod.`,
+                                                    })),
+                                                    {
+                                                        value: "all",
+                                                        label: `Todos los productos de ${selectedProvider}`,
+                                                        badge: `${allProducts.length}`,
+                                                    },
+                                                ]}
+                                            />
                                         </div>
 
                                         <button

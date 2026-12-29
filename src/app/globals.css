@@ -158,3 +158,13 @@ input:-webkit-autofill:active {
 .dark .leaflet-container {
   background: #0b0d14;
 }
+
+/* Consistent dark/light styling for any remaining native <select> elements */
+select option {
+  background-color: #ffffff;
+  color: #09090b;
+}
+.dark select option {
+  background-color: #131624;
+  color: #f4f4f5;
+}

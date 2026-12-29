@@ -18,6 +18,7 @@ export type CatalogProduct = {
     isActive: boolean;
     isStockTracked: boolean;
     provider?: string | null;
+    image?: string | null;
 };
 
 export async function getInventoryProducts(limit = 100): Promise<CatalogProduct[]> {
@@ -40,7 +41,8 @@ export async function getInventoryProducts(limit = 100): Promise<CatalogProduct[
             packageQuantity: p.packageQuantity,
             isActive: !p.isArchived,
             isStockTracked: p.isStockTracked || false,
-            provider: p.provider
+            provider: p.provider,
+            image: p.image || null
         }));
     } catch (error) {
         console.error("Error fetching inventory:", error);
@@ -113,7 +115,8 @@ export async function searchInventoryProducts(query: string): Promise<CatalogPro
             packageQuantity: p.packageQuantity,
             isActive: !p.isArchived,
             isStockTracked: p.isStockTracked || false,
-            provider: p.provider
+            provider: p.provider,
+            image: p.image || null
         }));
     } catch (error) {
         console.error("Error searching inventory:", error);
@@ -573,7 +576,8 @@ export async function getAllSystemProducts(query: string = "", page: number = 1,
             packageQuantity: p.packageQuantity,
             isActive: !p.isArchived,
             isStockTracked: p.isStockTracked || false,
-            provider: p.provider
+            provider: p.provider,
+            image: p.image || null
         }));
 
         return { products: mappedProducts, total, activeCount };
@@ -604,6 +608,7 @@ export async function updateProductDetails(id: string, data: Partial<CatalogProd
             ...(data.provider !== undefined && { provider: data.provider }),
             ...(data.packageType !== undefined && { packageType: data.packageType }),
             ...(data.format !== undefined && { format: data.format }),
+            ...(data.image !== undefined && { image: data.image }),
         };
 
         if (data.price !== undefined) {
@@ -639,7 +644,8 @@ export async function updateProductDetails(id: string, data: Partial<CatalogProd
                 packageQuantity: updated.packageQuantity,
                 isActive: !updated.isArchived,
                 isStockTracked: updated.isStockTracked,
-                provider: updated.provider
+                provider: updated.provider,
+                image: updated.image || null
             } 
         };
     } catch (error) {

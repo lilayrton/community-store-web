@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
 import { revalidatePath } from "next/cache";
+import { getStockUnitsForOrderItem } from "@/lib/stock-utils";
 
 export async function getCheckoutProfile() {
     const sessionUser = await getCurrentUser();
@@ -99,7 +100,8 @@ export async function createOrder(cart: CartItem[], customer: CustomerInfo) {
                 if (!product) throw new Error(`Producto no encontrado: ${item.id}`);
 
                 // Check stock availability (Atomic check comes later during update, this is pre-validation)
-                if (product.isStockTracked && product.stock < item.quantity) {
+                const stockUnitsNeeded = getStockUnitsForOrderItem(product, item.quantity);
+                if (product.isStockTracked && product.stock < stockUnitsNeeded) {
                     throw new Error(`Stock insuficiente para ${product.name}. Disponibles: ${product.stock}`);
                 }
 
@@ -170,14 +172,15 @@ export async function createOrder(cart: CartItem[], customer: CustomerInfo) {
             // 5. Decrement Stock & Log (Now we have order.id)
             for (const item of validItems) {
                 if (item.product.isStockTracked) {
+                    const unitsToDeduct = getStockUnitsForOrderItem(item.product, item.quantity);
                     // Atomic decrement
                     const updateResult = await tx.product.updateMany({
                         where: {
                             id: item.product.id,
-                            stock: { gte: item.quantity }
+                            stock: { gte: unitsToDeduct }
                         },
                         data: {
-                            stock: { decrement: item.quantity }
+                            stock: { decrement: unitsToDeduct }
                         }
                     });
 
@@ -190,8 +193,8 @@ export async function createOrder(cart: CartItem[], customer: CustomerInfo) {
                             productId: item.product.id,
                             productName: item.product.name,
                             oldStock: item.product.stock,
-                            newStock: item.product.stock - item.quantity,
-                            change: -item.quantity,
+                            newStock: item.product.stock - unitsToDeduct,
+                            change: -unitsToDeduct,
                             username: `Sistema / Pedido`,
                             referenceId: order.id, // Linked!
                             createdAt: new Date()
