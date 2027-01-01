@@ -9,11 +9,8 @@ import {
     LayoutDashboard,
     Store,
     MapPin,
-    Tags,
     ShoppingBag,
     ClipboardList,
-    Activity,
-    CreditCard,
     Settings,
     Users,
     User,
@@ -47,7 +44,6 @@ const storeItems: NavItem[] = [
     },
     { href: '/admin/locations', label: 'Ubicaciones', icon: MapPin },
     { href: '/admin/products', label: 'Productos', icon: Box, exact: true },
-    { href: '/admin/categories', label: 'Categorías', icon: Tags },
     { href: '/admin/inventory', label: 'Gestión Quintero', icon: PackageOpen },
 ];
 
@@ -60,13 +56,10 @@ const salesItems: NavItem[] = [
         badge: 'Nuevo',
         icon: FileSpreadsheet,
     },
-    { href: '/admin/order-statuses', label: 'Estados', icon: Activity },
-    { href: '/admin/payments', label: 'Pagos', icon: CreditCard },
 ];
 
 const systemItems: NavItem[] = [
     { href: '/admin/notifications', label: 'Notificaciones', badge: 'Nuevo', icon: Bell },
-    { href: '/admin/settings', label: 'Configuración', icon: Settings },
     { href: '/admin/users', label: 'Usuarios', icon: Users },
 ];
 
@@ -87,7 +80,7 @@ export default function Sidebar() {
     const [openGroups, setOpenGroups] = useState({
         store: true,
         sales: true,
-        system: false,
+        system: true,
     });
 
     // Automatically expand whichever section owns the active route

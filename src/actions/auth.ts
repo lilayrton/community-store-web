@@ -10,20 +10,21 @@ const JWT_SECRET = new TextEncoder().encode(
 );
 
 export async function login(formData: FormData) {
-    const identifier = formData.get("username") as string || formData.get("email") as string;
+    const rawIdentifier = (formData.get("username") as string) || (formData.get("email") as string) || "";
+    const identifier = rawIdentifier.trim();
     const password = formData.get("password") as string;
 
     if (!identifier || !password) {
-        return { success: false, error: "Usuario/Email y contraseña requeridos" };
+        return { success: false, error: "Ingresá tu email o usuario y contraseña." };
     }
 
     try {
-        // 1. Find user by email OR username
+        // 1. Find user by email OR username (case-insensitive)
         const user = await prisma.user.findFirst({
             where: {
                 OR: [
-                    { email: identifier },
-                    { username: identifier }
+                    { email: { equals: identifier, mode: "insensitive" } },
+                    { username: { equals: identifier, mode: "insensitive" } }
                 ]
             }
         });
@@ -49,7 +50,7 @@ export async function login(formData: FormData) {
         })
             .setProtectedHeader({ alg: 'HS256' })
             .setIssuedAt()
-            .setExpirationTime('24h') // Session lasts 24 hours
+            .setExpirationTime('60d') // Session lasts 60 days for seamless PWA experience
             .sign(JWT_SECRET);
 
         // 4. Set Cookie
@@ -58,11 +59,11 @@ export async function login(formData: FormData) {
             httpOnly: true,
             secure: process.env.NODE_ENV === 'production',
             sameSite: 'lax',
-            maxAge: 60 * 60 * 24, // 24 hours
+            maxAge: 60 * 60 * 24 * 60, // 60 days
             path: '/'
         });
 
-        return { success: true };
+        return { success: true, role: user.role };
 
     } catch (error) {
         console.error("Login error:", error);
