@@ -1,11 +1,49 @@
-// ComunitariasCaba Service Worker (PWA + Web Push Notifications)
+// ComunitariasCaba Service Worker (PWA + Offline Fallback + Web Push)
+
+const CACHE_NAME = "comunitarias-offline-v1";
+const OFFLINE_URL = "/offline.html";
 
 self.addEventListener("install", (event) => {
+    event.waitUntil(
+        caches
+            .open(CACHE_NAME)
+            .then((cache) => cache.add(OFFLINE_URL))
+            .catch(() => {})
+    );
     self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
-    event.waitUntil(self.clients.claim());
+    event.waitUntil(
+        caches
+            .keys()
+            .then((keys) =>
+                Promise.all(
+                    keys
+                        .filter((key) => key !== CACHE_NAME)
+                        .map((key) => caches.delete(key))
+                )
+            )
+            .then(() => self.clients.claim())
+    );
+});
+
+// Network-first for HTML page navigations, with clean offline fallback
+self.addEventListener("fetch", (event) => {
+    if (event.request.mode !== "navigate") return;
+
+    event.respondWith(
+        fetch(event.request).catch(async () => {
+            const cachedOffline = await caches.match(OFFLINE_URL);
+            return (
+                cachedOffline ||
+                new Response("Sin conexión a internet.", {
+                    status: 503,
+                    headers: { "Content-Type": "text/plain; charset=utf-8" },
+                })
+            );
+        })
+    );
 });
 
 self.addEventListener("push", (event) => {
@@ -56,18 +94,15 @@ self.addEventListener("notificationclick", (event) => {
         self.clients
             .matchAll({ type: "window", includeUncontrolled: true })
             .then(async (clientList) => {
-                // Only reuse an already-focused or same-origin window if it matches
                 const sameOriginClients = clientList.filter(
                     (c) => c.url && c.url.startsWith(self.location.origin)
                 );
 
-                // Prefer an existing app/tab already on the target URL
                 const exactMatch = sameOriginClients.find((c) => c.url === targetUrl);
                 if (exactMatch && "focus" in exactMatch) {
                     return exactMatch.focus();
                 }
 
-                // Otherwise openWindow with the full scoped URL so Android launches the installed WebAPK
                 if (self.clients.openWindow) {
                     return self.clients.openWindow(targetUrl);
                 }

@@ -4,10 +4,7 @@ import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { SignJWT } from "jose";
 import { cookies } from "next/headers";
-
-const JWT_SECRET = new TextEncoder().encode(
-    process.env.JWT_SECRET || "default_secret_key_change_me_in_production"
-);
+import { getJwtSecret } from "@/lib/jwt-secret";
 
 export async function login(formData: FormData) {
     const rawIdentifier = (formData.get("username") as string) || (formData.get("email") as string) || "";
@@ -51,7 +48,7 @@ export async function login(formData: FormData) {
             .setProtectedHeader({ alg: 'HS256' })
             .setIssuedAt()
             .setExpirationTime('60d') // Session lasts 60 days for seamless PWA experience
-            .sign(JWT_SECRET);
+            .sign(getJwtSecret());
 
         // 4. Set Cookie
         const cookieStore = await cookies();

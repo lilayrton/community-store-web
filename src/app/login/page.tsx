@@ -45,7 +45,19 @@ export default function CustomerLoginPage() {
             const result = await login(formData);
 
             if (result.success) {
-                router.push(result.role === "ADMIN" ? "/admin" : "/");
+                const params = new URLSearchParams(window.location.search);
+                const rawNext = params.get("next") || "";
+                const safeNext =
+                    rawNext.startsWith("/") &&
+                    !rawNext.startsWith("//") &&
+                    !rawNext.startsWith("/login") &&
+                    !rawNext.startsWith("/admin/login")
+                        ? rawNext
+                        : null;
+
+                const destination =
+                    safeNext || (result.role === "ADMIN" ? "/admin" : "/");
+                router.push(destination);
                 router.refresh();
             } else {
                 setError(result.error || "Credenciales inválidas. Revisá tus datos.");

@@ -1,9 +1,6 @@
 import { cookies } from "next/headers";
 import { jwtVerify } from "jose";
-
-const JWT_SECRET = new TextEncoder().encode(
-    process.env.JWT_SECRET || "default_secret_key_change_me_in_production"
-);
+import { getJwtSecret } from "@/lib/jwt-secret";
 
 export async function getCurrentUser() {
     const cookieStore = await cookies();
@@ -14,7 +11,7 @@ export async function getCurrentUser() {
     }
 
     try {
-        const { payload } = await jwtVerify(session, JWT_SECRET, {
+        const { payload } = await jwtVerify(session, getJwtSecret(), {
             algorithms: ['HS256'],
         });
 

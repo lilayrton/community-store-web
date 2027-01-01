@@ -8,11 +8,13 @@ import {
     MapPin,
     Save,
     ArrowLeft,
+    CheckCircle2,
+    AlertCircle,
+    Loader2,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { updateProfile } from "@/actions/update-profile";
-import { OrdersList } from "@/components/orders-list";
 import { PwaInstallBanner } from "@/components/pwa-install-banner";
 
 interface ProfileFormProps {
@@ -24,31 +26,34 @@ interface ProfileFormProps {
         phone: string | null;
         role: string;
     };
-    orders: any[];
 }
 
-export default function ProfileForm({ customer, orders }: ProfileFormProps) {
+export default function ProfileForm({ customer }: ProfileFormProps) {
     const router = useRouter();
-    const [activeTab, setActiveTab] = useState<'profile' | 'orders'>('profile');
 
-    const [firstName, lastName] = (customer.name || "").split(" ", 2);
+    const nameParts = (customer.name || "").trim().split(/\s+/);
+    const initialFirst = nameParts[0] || "";
+    const initialLast = nameParts.slice(1).join(" ") || "";
 
     const [formData, setFormData] = useState({
-        firstName: firstName || "",
-        lastName: lastName || "",
+        firstName: initialFirst,
+        lastName: initialLast,
         email: customer.email || "",
         phone: customer.phone || "",
         address: customer.address || "",
     });
 
     const [isSaving, setIsSaving] = useState(false);
-    const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
+    const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(
+        null
+    );
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const { name, value } = e.target;
-        setFormData(prev => ({
+        if (message) setMessage(null);
+        setFormData((prev) => ({
             ...prev,
-            [name]: value
+            [name]: value,
         }));
     };
 
@@ -67,176 +72,199 @@ export default function ProfileForm({ customer, orders }: ProfileFormProps) {
             });
 
             if (result.success) {
-                setMessage({ type: 'success', text: result.message });
+                setMessage({ type: "success", text: result.message });
                 router.refresh();
             } else {
-                setMessage({ type: 'error', text: result.message });
+                setMessage({ type: "error", text: result.message });
             }
-        } catch (error) {
-            setMessage({ type: 'error', text: "Ocurrió un error inesperado" });
+        } catch {
+            setMessage({ type: "error", text: "Ocurrió un error inesperado" });
         } finally {
             setIsSaving(false);
         }
     };
 
     return (
-        <div className="p-4 md:p-8 max-w-4xl mx-auto">
-            {/* Header */}
-            <div className="flex items-center gap-4 mb-8">
+        <div className="space-y-6">
+            {/* Back Link & Page Title */}
+            <div className="animate-fade-up">
                 <Link
                     href="/"
-                    className="p-2 hover:bg-zinc-200 rounded-lg transition-colors text-zinc-500 bg-zinc-100"
+                    className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-slate-900 bg-white/85 hover:bg-white border border-slate-200/80 px-3.5 py-2 rounded-xl shadow-2xs transition-all mb-5"
                 >
-                    <ArrowLeft className="w-6 h-6 text-slate-800" />
+                    <ArrowLeft className="w-4 h-4" />
+                    Volver a las tiendas
                 </Link>
+
                 <div>
-                    <h1 className="text-3xl font-black text-slate-900 flex items-center gap-3">
-                        <User className="w-8 h-8 text-blue-600" />
+                    <p className="font-mono text-xs font-semibold uppercase tracking-widest text-slate-500 mb-1">
+                        Tu cuenta
+                    </p>
+                    <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
                         Mi Perfil
                     </h1>
-                    <p className="text-zinc-600 font-medium text-lg mt-1">Gestioná tu información personal</p>
+                    <p className="text-slate-600 text-sm sm:text-base mt-1">
+                        Mantené actualizados tus datos de contacto y dirección de entrega.
+                    </p>
                 </div>
             </div>
 
-            {/* Tabs */}
-            <div className="flex gap-4 mb-8 border-b border-zinc-200">
-                <button
-                    onClick={() => setActiveTab('profile')}
-                    className={`px-6 py-4 text-lg font-bold border-b-4 transition-colors ${activeTab === 'profile'
-                        ? 'border-blue-600 text-blue-700'
-                        : 'border-transparent text-zinc-500 hover:text-zinc-800 hover:border-zinc-300'
+            {/* Profile Card */}
+            <form
+                onSubmit={handleSubmit}
+                className="animate-fade-up stagger-1 bg-white/95 backdrop-blur-md rounded-3xl shadow-sm border border-slate-200/85 overflow-hidden"
+            >
+                {message && (
+                    <div
+                        className={`mx-6 sm:mx-8 mt-6 flex items-center gap-2.5 p-4 rounded-2xl text-sm font-semibold border ${
+                            message.type === "success"
+                                ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                                : "bg-rose-50 text-rose-800 border-rose-200"
                         }`}
-                >
-                    Información Personal
-                </button>
-                <button
-                    onClick={() => setActiveTab('orders')}
-                    className={`px-6 py-4 text-lg font-bold border-b-4 transition-colors ${activeTab === 'orders'
-                        ? 'border-blue-600 text-blue-700'
-                        : 'border-transparent text-zinc-500 hover:text-zinc-800 hover:border-zinc-300'
-                        }`}
-                >
-                    Mis Pedidos
-                </button>
-            </div>
+                    >
+                        {message.type === "success" ? (
+                            <CheckCircle2 className="w-4.5 h-4.5 text-emerald-600 shrink-0" />
+                        ) : (
+                            <AlertCircle className="w-4.5 h-4.5 text-rose-600 shrink-0" />
+                        )}
+                        <span>{message.text}</span>
+                    </div>
+                )}
 
-            {activeTab === 'profile' ? (
-                <>
-                <form onSubmit={handleSubmit} className="bg-white rounded-3xl shadow-sm border border-zinc-200 overflow-hidden">
-                    {message && (
-                        <div className={`mx-8 mt-8 p-4 rounded-xl text-base font-bold ${message.type === 'success' ? 'bg-green-100 text-green-800 border border-green-200' : 'bg-red-100 text-red-800 border border-red-200'}`}>
-                            {message.text}
-                        </div>
-                    )}
-
-                    <div className="p-6 md:p-8 space-y-10">
-                        {/* Personal Info Section */}
-                        <div className="space-y-6">
-                            <h2 className="text-2xl font-black text-slate-900 border-b border-zinc-100 pb-4">
-                                Datos Personales
+                <div className="p-6 sm:p-8 space-y-8">
+                    {/* Personal Info Section */}
+                    <div className="space-y-5">
+                        <div className="border-b border-slate-100 pb-3">
+                            <h2 className="font-display text-lg sm:text-xl font-extrabold text-slate-900">
+                                Datos personales
                             </h2>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div className="space-y-2">
-                                    <label className="text-base font-bold text-slate-800">Nombre</label>
-                                    <div className="relative">
-                                        <User className="absolute left-4 top-3.5 w-6 h-6 text-zinc-400" />
-                                        <input
-                                            type="text"
-                                            name="firstName"
-                                            value={formData.firstName}
-                                            onChange={handleChange}
-                                            className="w-full pl-12 pr-4 py-3.5 bg-zinc-50 border border-zinc-200 rounded-xl focus:ring-4 focus:ring-blue-100 focus:border-blue-500 outline-none text-slate-900 font-medium text-lg transition-all"
-                                        />
-                                    </div>
-                                </div>
-                                <div className="space-y-2">
-                                    <label className="text-base font-bold text-slate-800">Apellido</label>
-                                    <div className="relative">
-                                        <User className="absolute left-4 top-3.5 w-6 h-6 text-zinc-400" />
-                                        <input
-                                            type="text"
-                                            name="lastName"
-                                            value={formData.lastName}
-                                            onChange={handleChange}
-                                            className="w-full pl-12 pr-4 py-3.5 bg-zinc-50 border border-zinc-200 rounded-xl focus:ring-4 focus:ring-blue-100 focus:border-blue-500 outline-none text-slate-900 font-medium text-lg transition-all"
-                                        />
-                                    </div>
-                                </div>
-                                <div className="space-y-2">
-                                    <label className="text-base font-bold text-slate-800">Email</label>
-                                    <div className="relative">
-                                        <Mail className="absolute left-4 top-3.5 w-6 h-6 text-zinc-400" />
-                                        <input
-                                            type="email"
-                                            name="email"
-                                            value={formData.email}
-                                            onChange={handleChange}
-                                            className="w-full pl-12 pr-4 py-3.5 bg-zinc-50 border border-zinc-200 rounded-xl focus:ring-4 focus:ring-blue-100 focus:border-blue-500 outline-none text-slate-900 font-medium text-lg transition-all"
-                                        />
-                                    </div>
-                                </div>
-                                <div className="space-y-2">
-                                    <label className="text-base font-bold text-slate-800">Teléfono</label>
-                                    <div className="relative">
-                                        <Phone className="absolute left-4 top-3.5 w-6 h-6 text-zinc-400" />
-                                        <input
-                                            type="tel"
-                                            name="phone"
-                                            value={formData.phone}
-                                            onChange={handleChange}
-                                            placeholder="+54 ..."
-                                            className="w-full pl-12 pr-4 py-3.5 bg-zinc-50 border border-zinc-200 rounded-xl focus:ring-4 focus:ring-blue-100 focus:border-blue-500 outline-none text-slate-900 font-medium text-lg transition-all"
-                                        />
-                                    </div>
-                                </div>
-                            </div>
                         </div>
 
-                        {/* Location Section */}
-                        <div className="space-y-6">
-                            <h2 className="text-2xl font-black text-slate-900 border-b border-zinc-100 pb-4">
-                                Ubicación
-                            </h2>
-                            <div className="space-y-2">
-                                <label className="text-base font-bold text-slate-800">Dirección de Entrega</label>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                            <div className="space-y-1.5">
+                                <label className="block font-mono text-[11px] font-semibold uppercase tracking-widest text-slate-500">
+                                    Nombre
+                                </label>
                                 <div className="relative">
-                                    <MapPin className="absolute left-4 top-3.5 w-6 h-6 text-zinc-400" />
+                                    <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-slate-400 pointer-events-none" />
                                     <input
                                         type="text"
-                                        name="address"
-                                        value={formData.address}
+                                        name="firstName"
+                                        value={formData.firstName}
                                         onChange={handleChange}
-                                        placeholder="Av. Corrientes 1234"
-                                        className="w-full pl-12 pr-4 py-3.5 bg-zinc-50 border border-zinc-200 rounded-xl focus:ring-4 focus:ring-blue-100 focus:border-blue-500 outline-none text-slate-900 font-medium text-lg transition-all"
+                                        className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 outline-none text-slate-900 font-medium text-sm sm:text-base transition-all"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <label className="block font-mono text-[11px] font-semibold uppercase tracking-widest text-slate-500">
+                                    Apellido
+                                </label>
+                                <div className="relative">
+                                    <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-slate-400 pointer-events-none" />
+                                    <input
+                                        type="text"
+                                        name="lastName"
+                                        value={formData.lastName}
+                                        onChange={handleChange}
+                                        className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 outline-none text-slate-900 font-medium text-sm sm:text-base transition-all"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <label className="block font-mono text-[11px] font-semibold uppercase tracking-widest text-slate-500">
+                                    Email
+                                </label>
+                                <div className="relative">
+                                    <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-slate-400 pointer-events-none" />
+                                    <input
+                                        type="email"
+                                        name="email"
+                                        value={formData.email}
+                                        onChange={handleChange}
+                                        className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 outline-none text-slate-900 font-medium text-sm sm:text-base transition-all"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <label className="block font-mono text-[11px] font-semibold uppercase tracking-widest text-slate-500">
+                                    Teléfono
+                                </label>
+                                <div className="relative">
+                                    <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-slate-400 pointer-events-none" />
+                                    <input
+                                        type="tel"
+                                        name="phone"
+                                        value={formData.phone}
+                                        onChange={handleChange}
+                                        placeholder="+54 11 ..."
+                                        className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 outline-none text-slate-900 font-medium text-sm sm:text-base transition-all"
                                     />
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    {/* Footer Actions */}
-                    <div className="px-6 md:px-8 py-6 bg-zinc-50 border-t border-zinc-200 flex flex-col-reverse sm:flex-row justify-end gap-4">
-                        <Link
-                            href="/"
-                            className="px-6 py-3 text-zinc-600 font-bold text-lg hover:bg-zinc-200 rounded-xl transition-colors text-center"
-                        >
-                            Cancelar
-                        </Link>
-                        <button
-                            type="submit"
-                            disabled={isSaving}
-                            className="flex items-center justify-center gap-2 px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-md"
-                        >
-                            <Save className="w-5 h-5" />
-                            {isSaving ? 'Guardando...' : 'Guardar Cambios'}
-                        </button>
+                    {/* Delivery Address Section */}
+                    <div className="space-y-4">
+                        <div className="border-b border-slate-100 pb-3">
+                            <h2 className="font-display text-lg sm:text-xl font-extrabold text-slate-900">
+                                Ubicación
+                            </h2>
+                        </div>
+
+                        <div className="space-y-1.5">
+                            <label className="block font-mono text-[11px] font-semibold uppercase tracking-widest text-slate-500">
+                                Dirección de entrega
+                            </label>
+                            <div className="relative">
+                                <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-slate-400 pointer-events-none" />
+                                <input
+                                    type="text"
+                                    name="address"
+                                    value={formData.address}
+                                    onChange={handleChange}
+                                    placeholder="Ej. Av. Corrientes 1234"
+                                    className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 outline-none text-slate-900 font-medium text-sm sm:text-base transition-all"
+                                />
+                            </div>
+                        </div>
                     </div>
-                </form>
-                <PwaInstallBanner mode="profile" />
-                </>
-            ) : (
-                <OrdersList orders={orders} />
-            )}
+                </div>
+
+                {/* Footer Actions */}
+                <div className="px-6 sm:px-8 py-5 bg-slate-50 border-t border-slate-200/80 flex flex-col-reverse sm:flex-row justify-end gap-3">
+                    <Link
+                        href="/"
+                        className="px-5 py-3 text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 font-bold text-sm rounded-xl transition-colors text-center"
+                    >
+                        Cancelar
+                    </Link>
+                    <button
+                        type="submit"
+                        disabled={isSaving}
+                        className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-xl font-bold text-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-sm shadow-orange-500/25 cursor-pointer"
+                    >
+                        {isSaving ? (
+                            <>
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                                Guardando...
+                            </>
+                        ) : (
+                            <>
+                                <Save className="w-4 h-4" />
+                                Guardar cambios
+                            </>
+                        )}
+                    </button>
+                </div>
+            </form>
+
+            {/* Mobile Push Notification Control (tucked away cleanly here) */}
+            <PwaInstallBanner mode="profile" />
         </div>
     );
 }

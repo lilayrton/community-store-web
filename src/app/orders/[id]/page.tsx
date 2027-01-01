@@ -140,8 +140,8 @@ export default async function CustomerOrderDetailsPage({
             {/* Sticky Glass Header */}
             <header className="w-full h-16 px-4 md:px-8 flex justify-between items-center z-50 sticky top-0 bg-white/85 backdrop-blur-xl border-b border-slate-200/80">
                 <Link href="/" className="flex items-center gap-3 group">
-                    <div className="w-9 h-9 bg-slate-950 rounded-xl flex items-center justify-center shadow-sm transition-transform duration-300 group-hover:scale-105">
-                        <Store className="w-4.5 h-4.5 text-amber-400" />
+                    <div className="w-9 h-9 bg-gradient-to-br from-orange-500 to-amber-500 rounded-xl flex items-center justify-center shadow-sm transition-transform duration-300 group-hover:scale-105">
+                        <Store className="w-4.5 h-4.5 text-white" />
                     </div>
                     <span className="font-display font-bold text-lg md:text-xl tracking-tight text-slate-900">
                         ComunitariasCaba

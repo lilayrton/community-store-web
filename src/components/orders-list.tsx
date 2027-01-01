@@ -139,7 +139,7 @@ export function OrdersList({ orders }: OrdersListProps) {
                 </p>
                 <Link
                     href="/"
-                    className="inline-flex items-center gap-2 mt-7 px-7 py-3.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-base rounded-2xl transition-all shadow-sm hover:-translate-y-0.5 active:scale-[0.99]"
+                    className="inline-flex items-center gap-2 mt-7 px-7 py-3.5 bg-orange-500 hover:bg-orange-600 text-white font-bold text-base rounded-2xl transition-all shadow-sm shadow-orange-500/25 hover:-translate-y-0.5 active:scale-[0.99]"
                 >
                     Ir a elegir sucursal
                     <ArrowRight className="w-5 h-5" />
@@ -168,7 +168,7 @@ export function OrdersList({ orders }: OrdersListProps) {
                                 onClick={() => setFilter(tab.id)}
                                 className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all cursor-pointer border ${
                                     isActive
-                                        ? "bg-slate-900 text-white border-slate-900 shadow-xs"
+                                        ? "bg-orange-500 text-white border-orange-500 shadow-xs"
                                         : "bg-white/85 text-slate-600 border-slate-200/80 hover:bg-white hover:text-slate-900"
                                 }`}
                             >
@@ -312,7 +312,7 @@ export function OrdersList({ orders }: OrdersListProps) {
                                                 </p>
                                             </div>
 
-                                            <div className="w-11 h-11 rounded-2xl bg-slate-100 group-hover:bg-slate-900 text-slate-500 group-hover:text-white flex items-center justify-center transition-all duration-200 shrink-0">
+                                            <div className="w-11 h-11 rounded-2xl bg-orange-50 group-hover:bg-orange-500 text-orange-600 group-hover:text-white flex items-center justify-center transition-all duration-200 shrink-0">
                                                 <ChevronRight className="w-6 h-6 transition-transform duration-200 group-hover:translate-x-0.5" />
                                             </div>
                                         </div>

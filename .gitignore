@@ -46,3 +46,15 @@ next-env.d.ts
 /info_clientes/
 
 .vercel
+
+# local database dumps, customer exports & one-off patch scripts
+/db-dump.json
+/dev.db
+/ti_customers.json
+/ti_addresses.json
+/clientes_sin_tienda.*
+/comu4-draft.json
+/patch-*.js
+/patch_*.js
+/patch_*.py
+/listas/

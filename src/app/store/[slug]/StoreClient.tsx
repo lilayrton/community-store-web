@@ -363,16 +363,23 @@ export default function StoreClient({
     // Pantalla de Pedido Confirmado (sin saltos a otra URL)
     if (confirmedOrder) {
         return (
-            <div className="min-h-screen bg-[#f8f9fa] font-sans p-4 flex items-center justify-center">
-                <div className="max-w-md w-full bg-white p-8 sm:p-10 rounded-3xl shadow-xl border border-zinc-200 text-center">
-                    <div className="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-5 shadow-inner">
-                        <CheckCircle2 className="w-11 h-11" />
+            <div className="min-h-screen bg-[#f6f7fb] font-sans p-4 flex items-center justify-center relative overflow-hidden">
+                <div
+                    className="pointer-events-none fixed inset-0 z-0"
+                    style={{
+                        backgroundImage:
+                            "radial-gradient(at 15% 0%, rgba(16, 185, 129, 0.08) 0px, transparent 50%), radial-gradient(at 90% 10%, rgba(245, 158, 11, 0.07) 0px, transparent 45%)",
+                    }}
+                />
+                <div className="relative z-10 max-w-md w-full bg-white/95 backdrop-blur-md p-7 sm:p-9 rounded-3xl shadow-xl border border-slate-200/85 text-center animate-fade-up">
+                    <div className="w-18 h-18 bg-emerald-50 border border-emerald-200 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-5">
+                        <CheckCircle2 className="w-10 h-10" />
                     </div>
 
-                    <h1 className="text-3xl font-black text-slate-900 mb-2">
+                    <h1 className="font-display text-3xl font-extrabold text-slate-900 mb-2 tracking-tight">
                         ¡Pedido Confirmado!
                     </h1>
-                    <p className="text-zinc-600 text-base sm:text-lg mb-6 leading-relaxed">
+                    <p className="text-slate-600 text-sm sm:text-base mb-6 leading-relaxed">
                         {customerProfile?.firstName ? (
                             <>
                                 Gracias <strong>{customerProfile.firstName}</strong>. Recibimos tu pedido en{" "}
@@ -383,57 +390,57 @@ export default function StoreClient({
                         )}
                     </p>
 
-                    <div className="bg-zinc-50 border border-zinc-200 rounded-2xl p-4 mb-7 text-left space-y-2 text-sm">
+                    <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 mb-6 text-left space-y-2.5 text-sm">
                         <div className="flex justify-between">
-                            <span className="text-zinc-500 font-medium">N° de Pedido</span>
+                            <span className="text-slate-500 font-medium">N° de Pedido</span>
                             <span className="font-mono font-bold text-slate-900">
                                 #{confirmedOrder.orderId.slice(-6).toUpperCase()}
                             </span>
                         </div>
                         <div className="flex justify-between">
-                            <span className="text-zinc-500 font-medium">Entrega</span>
+                            <span className="text-slate-500 font-medium">Entrega</span>
                             <span className="font-bold text-slate-800">
                                 {confirmedOrder.deliveryMethod === "delivery"
-                                    ? "Delivery a domicilio"
+                                    ? "Envío a domicilio"
                                     : `Retiro en ${storeName}`}
                             </span>
                         </div>
                         <div className="flex justify-between">
-                            <span className="text-zinc-500 font-medium">Productos</span>
+                            <span className="text-slate-500 font-medium">Productos</span>
                             <span className="font-bold text-slate-800">
                                 {confirmedOrder.itemCount}{" "}
                                 {confirmedOrder.itemCount === 1 ? "unidad" : "unidades"}
                             </span>
                         </div>
-                        <div className="flex justify-between pt-2 border-t border-zinc-200 text-base">
+                        <div className="flex justify-between items-baseline pt-2.5 border-t border-slate-200">
                             <span className="font-bold text-slate-900">Total</span>
-                            <span className="font-mono font-black text-emerald-700">
+                            <span className="font-display text-2xl font-black text-slate-900 tabular-nums">
                                 ${formatPrice(confirmedOrder.total)}
                             </span>
                         </div>
                     </div>
 
-                    <div className="space-y-3">
+                    <div className="space-y-2.5">
                         <button
                             type="button"
-                            onClick={() => router.push("/orders")}
-                            className="w-full flex items-center justify-center gap-2 py-3.5 bg-slate-900 text-white rounded-xl font-bold text-base hover:bg-slate-800 transition-colors shadow-md touch-manipulation cursor-pointer"
+                            onClick={() => router.push(`/orders/${confirmedOrder.orderId}`)}
+                            className="w-full flex items-center justify-center gap-2 py-3.5 bg-orange-500 text-white rounded-xl font-bold text-sm sm:text-base hover:bg-orange-600 transition-colors shadow-md shadow-orange-500/25 touch-manipulation cursor-pointer"
                         >
-                            <Receipt className="w-5 h-5" />
-                            Ver mis pedidos
+                            <Receipt className="w-4.5 h-4.5" />
+                            Ver mi pedido
                         </button>
                         <button
                             type="button"
                             onClick={() => router.push("/")}
-                            className="w-full flex items-center justify-center gap-2 py-3.5 bg-zinc-100 text-zinc-800 rounded-xl font-bold text-base hover:bg-zinc-200 transition-colors touch-manipulation"
+                            className="w-full flex items-center justify-center gap-2 py-3 bg-slate-100 text-slate-800 rounded-xl font-bold text-sm sm:text-base hover:bg-slate-200/80 transition-colors touch-manipulation cursor-pointer"
                         >
-                            <Home className="w-5 h-5" />
-                            Volver al Inicio
+                            <Home className="w-4.5 h-4.5" />
+                            Volver al inicio
                         </button>
                         <button
                             type="button"
                             onClick={() => setConfirmedOrder(null)}
-                            className="w-full py-2.5 text-sm font-bold text-blue-600 hover:text-blue-800 transition-colors touch-manipulation"
+                            className="w-full py-2 text-xs sm:text-sm font-semibold text-slate-500 hover:text-slate-900 transition-colors touch-manipulation cursor-pointer"
                         >
                             Hacer otro pedido
                         </button>
@@ -444,44 +451,46 @@ export default function StoreClient({
     }
 
     return (
-        <div className="min-h-screen bg-[#f8f9fa] font-sans text-zinc-900 pb-24 lg:pb-8">
+        <div className="min-h-screen bg-[#f6f7fb] font-sans text-slate-900 pb-24 lg:pb-8">
             {/* Header */}
-            <header className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-zinc-200 shadow-sm">
-                <div className="max-w-7xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3 md:gap-4">
+            <header className="sticky top-0 z-20 bg-white/85 backdrop-blur-xl border-b border-slate-200/80">
+                <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3 md:gap-4">
                     <div className="flex items-center gap-2.5 md:gap-3 shrink-0">
                         <Link
                             href="/"
                             title="Volver al inicio"
                             aria-label="Volver al inicio"
-                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-zinc-200 bg-zinc-50 hover:bg-zinc-100 hover:border-zinc-300 text-zinc-700 hover:text-zinc-950 font-bold text-sm transition-all touch-manipulation"
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-700 hover:text-slate-950 font-semibold text-sm transition-all touch-manipulation shadow-2xs"
                         >
                             <ArrowLeft className="w-4 h-4 shrink-0" />
                             <span className="hidden sm:inline">Inicio</span>
                         </Link>
 
-                        <h1 className="text-xl md:text-2xl font-black text-zinc-800 tracking-tight hidden md:flex items-center gap-2 uppercase">
-                            <StoreIcon className="w-6 h-6 text-blue-600" />
+                        <h1 className="font-display text-lg md:text-xl font-extrabold text-slate-900 tracking-tight hidden md:flex items-center gap-2">
+                            <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-orange-500 to-amber-500 text-white flex items-center justify-center shadow-xs">
+                                <StoreIcon className="w-4 h-4" />
+                            </span>
                             {storeName}
                         </h1>
                     </div>
 
                     <div className="flex-1 max-w-lg relative">
-                        <Search className="absolute left-4 top-3 w-5 h-5 text-zinc-400 pointer-events-none" />
+                        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4.5 h-4.5 text-slate-400 pointer-events-none" />
                         <input
                             type="text"
                             placeholder="Buscar productos..."
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
-                            className="w-full pl-12 pr-10 py-3 bg-zinc-100 rounded-full border border-transparent focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 outline-none transition-all text-zinc-800 font-medium placeholder:text-zinc-400 shadow-inner"
+                            className="w-full pl-10 pr-10 py-2.5 bg-slate-100/90 rounded-xl border border-transparent focus:bg-white focus:border-orange-500 focus:ring-2 focus:ring-orange-500/15 outline-none transition-all text-slate-900 font-medium placeholder:text-slate-400 text-sm sm:text-base"
                         />
                         {searchTerm && (
                             <button
                                 type="button"
                                 onClick={() => setSearchTerm("")}
                                 aria-label="Limpiar búsqueda"
-                                className="absolute right-3 top-2.5 p-1 text-zinc-400 hover:text-zinc-600 rounded-full touch-manipulation"
+                                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 rounded-lg touch-manipulation cursor-pointer"
                             >
-                                <X className="w-5 h-5" />
+                                <X className="w-4.5 h-4.5" />
                             </button>
                         )}
                     </div>
@@ -490,38 +499,36 @@ export default function StoreClient({
 
             <main className="max-w-7xl mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Left Column: Product List */}
-                <div className="lg:col-span-2 space-y-6">
-                    {/* Onboarding Banner */}
-                    <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 flex items-start gap-4 shadow-sm">
-                        <div className="bg-blue-100 p-2 rounded-full mt-1 shrink-0">
-                            <Info className="w-6 h-6 text-blue-700" />
+                <div className="lg:col-span-2 space-y-4">
+                    {/* Compact Onboarding Tip */}
+                    <div className="bg-orange-50/75 border border-orange-200/80 rounded-2xl p-4 flex items-center gap-3.5 shadow-2xs">
+                        <div className="bg-orange-500 text-white p-2 rounded-xl shrink-0 shadow-xs">
+                            <Info className="w-4.5 h-4.5" />
                         </div>
-                        <div>
-                            <h3 className="font-bold text-blue-900 text-lg">¿Cómo armar tu pedido?</h3>
-                            <p className="text-blue-800 mt-1 font-medium leading-relaxed">
-                                Revisá la lista de productos abajo y apretá{" "}
-                                <strong className="bg-orange-500 px-2 py-0.5 rounded-md text-white shadow-sm inline-flex items-center mx-1">
-                                    <Plus className="w-4 h-4 mr-1" /> Agregar
-                                </strong>{" "}
-                                para sumarlo a tu pedido.
-                            </p>
-                        </div>
+                        <p className="text-orange-950/90 text-sm font-medium leading-snug">
+                            Tocá{" "}
+                            <strong className="inline-flex items-center gap-0.5 bg-orange-500 text-white px-2 py-0.5 rounded-md text-xs mx-0.5 shadow-2xs">
+                                <Plus className="w-3 h-3" /> Agregar
+                            </strong>{" "}
+                            en cada producto que quieras sumar a tu pedido en{" "}
+                            <strong className="text-orange-950">{storeName}</strong>.
+                        </p>
                     </div>
 
-                    <div className="bg-white rounded-2xl border border-zinc-200 shadow-sm overflow-hidden">
+                    <div className="bg-white/95 backdrop-blur-md rounded-3xl border border-slate-200/85 shadow-sm overflow-hidden">
                         {filteredProducts.length === 0 ? (
-                            <div className="p-12 text-center text-zinc-500 font-medium">
+                            <div className="p-12 text-center text-slate-500 font-medium">
                                 No se encontraron productos.
                             </div>
                         ) : (
-                            <div className="divide-y divide-zinc-100">
+                            <div className="divide-y divide-slate-100">
                                 {filteredProducts.map((product) => {
                                     const quantityInCart = cartQuantityMap.get(product.id) || 0;
 
                                     return (
                                         <div
                                             key={product.id}
-                                            className="p-4 sm:p-5 hover:bg-zinc-50/70 transition-colors flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+                                            className="p-4 sm:p-5 hover:bg-slate-50/70 transition-colors flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
                                         >
                                             {/* Product Info */}
                                             <div className="flex-1 flex gap-4 w-full">
@@ -529,7 +536,7 @@ export default function StoreClient({
                                                     <button
                                                         type="button"
                                                         onClick={() => setSelectedProduct(product)}
-                                                        className="flex-shrink-0 w-20 h-20 sm:w-24 sm:h-24 rounded-xl bg-zinc-100 overflow-hidden cursor-pointer hover:opacity-90 transition-opacity border border-zinc-200 touch-manipulation"
+                                                        className="flex-shrink-0 w-20 h-20 sm:w-22 sm:h-22 rounded-2xl bg-slate-100 overflow-hidden cursor-pointer hover:opacity-90 transition-opacity border border-slate-200/80 touch-manipulation"
                                                     >
                                                         {/* eslint-disable-next-line @next/next/no-img-element */}
                                                         <img
@@ -541,15 +548,15 @@ export default function StoreClient({
                                                 )}
 
                                                 <div className="flex-1 min-w-0">
-                                                    <h3 className="font-bold text-zinc-900 text-base sm:text-lg mb-1">
+                                                    <h3 className="font-display font-bold text-slate-900 text-base sm:text-lg leading-snug">
                                                         {product.name}
                                                     </h3>
                                                     {product.description && (
-                                                        <p className="text-sm text-zinc-500 line-clamp-2 mt-1">
+                                                        <p className="text-sm text-slate-500 line-clamp-2 mt-0.5">
                                                             {product.description}
                                                         </p>
                                                     )}
-                                                    <div className="mt-2.5 font-mono font-black text-slate-900 text-lg">
+                                                    <div className="mt-2 font-display font-black text-slate-900 text-xl tabular-nums">
                                                         ${formatPrice(product.price)}
                                                     </div>
                                                 </div>
@@ -558,34 +565,34 @@ export default function StoreClient({
                                             {/* Add/Remove Controls */}
                                             <div className="w-full sm:w-auto flex items-center justify-end gap-3 mt-1 sm:mt-0 shrink-0">
                                                 {quantityInCart > 0 ? (
-                                                    <div className="flex items-center gap-3 bg-orange-50/60 border border-orange-200 rounded-full px-2 py-1.5 shadow-sm select-none">
+                                                    <div className="flex items-center gap-2.5 bg-orange-50/80 border border-orange-200 rounded-2xl p-1 select-none">
                                                         <button
                                                             type="button"
                                                             aria-label={`Restar ${product.name}`}
                                                             onClick={() => removeFromCart(product.id)}
-                                                            className="w-11 h-11 flex items-center justify-center bg-white rounded-full text-orange-600 border border-orange-400 shadow-sm hover:bg-orange-50 active:scale-95 transition-transform touch-manipulation select-none"
+                                                            className="w-10 h-10 flex items-center justify-center bg-white rounded-xl text-orange-600 border border-orange-300 shadow-2xs hover:bg-orange-50 active:scale-95 transition-transform touch-manipulation select-none cursor-pointer"
                                                         >
-                                                            <Minus className="w-5 h-5" />
+                                                            <Minus className="w-4.5 h-4.5" />
                                                         </button>
-                                                        <span className="font-mono font-black text-slate-900 text-lg min-w-[2rem] text-center">
+                                                        <span className="font-display font-black text-slate-900 text-lg min-w-[2rem] text-center tabular-nums">
                                                             {quantityInCart}
                                                         </span>
                                                         <button
                                                             type="button"
                                                             aria-label={`Sumar ${product.name}`}
                                                             onClick={() => addToCart(product)}
-                                                            className="w-11 h-11 flex items-center justify-center bg-orange-500 text-white rounded-full shadow-md shadow-orange-500/30 hover:bg-orange-600 active:scale-95 transition-transform touch-manipulation select-none"
+                                                            className="w-10 h-10 flex items-center justify-center bg-orange-500 text-white rounded-xl shadow-sm shadow-orange-500/25 hover:bg-orange-600 active:scale-95 transition-transform touch-manipulation select-none cursor-pointer"
                                                         >
-                                                            <Plus className="w-5 h-5" />
+                                                            <Plus className="w-4.5 h-4.5" />
                                                         </button>
                                                     </div>
                                                 ) : (
                                                     <button
                                                         type="button"
                                                         onClick={() => addToCart(product)}
-                                                        className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-3 bg-orange-500 text-white hover:bg-orange-600 active:scale-[0.98] font-bold rounded-xl transition-all shadow-sm touch-manipulation select-none"
+                                                        className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-4 py-2.5 bg-orange-500 text-white hover:bg-orange-600 active:scale-[0.98] font-bold text-sm rounded-xl transition-all shadow-sm shadow-orange-500/25 touch-manipulation select-none cursor-pointer"
                                                     >
-                                                        <Plus className="w-5 h-5" />
+                                                        <Plus className="w-4 h-4" />
                                                         <span>Agregar</span>
                                                     </button>
                                                 )}
@@ -600,48 +607,50 @@ export default function StoreClient({
 
                 {/* Right Column: Cart Sidebar + Direct Confirmation */}
                 <div id="cart-section" ref={cartRef} className="lg:col-span-1 scroll-mt-24">
-                    <div className="lg:sticky lg:top-24 bg-white rounded-2xl border border-zinc-200 shadow-xl flex flex-col lg:max-h-[calc(100vh-7rem)]">
+                    <div className="lg:sticky lg:top-20 bg-white/95 backdrop-blur-md rounded-3xl border border-slate-200/85 shadow-lg shadow-slate-900/[0.04] flex flex-col lg:max-h-[calc(100vh-6rem)] overflow-hidden">
                         {/* Cart Header */}
-                        <div className="p-5 border-b border-zinc-100 flex items-center justify-between bg-zinc-50 rounded-t-2xl">
-                            <h2 className="font-black text-xl flex items-center gap-2 text-zinc-800">
-                                <ShoppingBag className="w-6 h-6 text-blue-600" />
+                        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-orange-50/40">
+                            <h2 className="font-display font-extrabold text-lg flex items-center gap-2.5 text-slate-900">
+                                <span className="w-8 h-8 rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 text-white flex items-center justify-center shadow-xs">
+                                    <ShoppingBag className="w-4 h-4" />
+                                </span>
                                 Tu Pedido
                             </h2>
                             {cart.length > 0 && (
                                 <button
                                     type="button"
                                     onClick={clearCart}
-                                    className="text-sm text-red-500 hover:text-red-700 font-bold flex items-center gap-1.5 px-3 py-1.5 rounded-lg hover:bg-red-50 transition-colors touch-manipulation"
+                                    className="text-xs text-rose-600 hover:text-rose-700 font-bold flex items-center gap-1 px-2.5 py-1.5 rounded-lg hover:bg-rose-50 transition-colors touch-manipulation cursor-pointer"
                                 >
-                                    <Trash2 className="w-4 h-4" />
+                                    <Trash2 className="w-3.5 h-3.5" />
                                     Vaciar
                                 </button>
                             )}
                         </div>
 
                         {/* Delivery Method Selector */}
-                        <div className="p-4 border-b border-zinc-100 space-y-3">
-                            <div className="grid grid-cols-2 gap-3">
+                        <div className="p-4 border-b border-slate-100 space-y-3">
+                            <div className="grid grid-cols-2 gap-2.5">
                                 <button
                                     type="button"
                                     onClick={() => {
                                         setDeliveryMethod("pickup");
                                         setSubmitError(null);
                                     }}
-                                    className={`p-3.5 rounded-xl border-2 flex flex-col items-center justify-center gap-1.5 transition-all touch-manipulation select-none ${
+                                    className={`p-3 rounded-xl border-2 flex flex-col items-center justify-center gap-1 transition-all touch-manipulation select-none cursor-pointer ${
                                         deliveryMethod === "pickup"
-                                            ? "border-blue-600 bg-blue-50 text-blue-800 shadow-sm"
-                                            : "border-zinc-200 hover:border-zinc-300 text-zinc-500 hover:bg-zinc-50"
+                                            ? "border-orange-500 bg-orange-50 text-orange-800 shadow-2xs"
+                                            : "border-slate-200 hover:border-slate-300 text-slate-500 hover:bg-slate-50"
                                     }`}
                                 >
                                     <StoreIcon
-                                        className={`w-6 h-6 ${
+                                        className={`w-5 h-5 ${
                                             deliveryMethod === "pickup"
-                                                ? "text-blue-600"
-                                                : "text-zinc-400"
+                                                ? "text-orange-600"
+                                                : "text-slate-400"
                                         }`}
                                     />
-                                    <span className="text-sm font-bold uppercase tracking-wide">
+                                    <span className="text-xs font-bold uppercase tracking-wider">
                                         Retiro
                                     </span>
                                 </button>
@@ -651,20 +660,20 @@ export default function StoreClient({
                                         setDeliveryMethod("delivery");
                                         setSubmitError(null);
                                     }}
-                                    className={`p-3.5 rounded-xl border-2 flex flex-col items-center justify-center gap-1.5 transition-all touch-manipulation select-none ${
+                                    className={`p-3 rounded-xl border-2 flex flex-col items-center justify-center gap-1 transition-all touch-manipulation select-none cursor-pointer ${
                                         deliveryMethod === "delivery"
-                                            ? "border-blue-600 bg-blue-50 text-blue-800 shadow-sm"
-                                            : "border-zinc-200 hover:border-zinc-300 text-zinc-500 hover:bg-zinc-50"
+                                            ? "border-orange-500 bg-orange-50 text-orange-800 shadow-2xs"
+                                            : "border-slate-200 hover:border-slate-300 text-slate-500 hover:bg-slate-50"
                                     }`}
                                 >
                                     <Truck
-                                        className={`w-6 h-6 ${
+                                        className={`w-5 h-5 ${
                                             deliveryMethod === "delivery"
-                                                ? "text-blue-600"
-                                                : "text-zinc-400"
+                                                ? "text-orange-600"
+                                                : "text-slate-400"
                                         }`}
                                     />
-                                    <span className="text-sm font-bold uppercase tracking-wide">
+                                    <span className="text-xs font-bold uppercase tracking-wider">
                                         Envío
                                     </span>
                                 </button>
@@ -673,8 +682,8 @@ export default function StoreClient({
                             {/* Inline address preview/edit when delivery is selected for logged-in user */}
                             {isLoggedIn && deliveryMethod === "delivery" && (
                                 <div className="space-y-1.5 pt-1">
-                                    <label className="text-xs font-bold text-zinc-600 flex items-center gap-1.5">
-                                        <MapPin className="w-3.5 h-3.5 text-blue-600" />
+                                    <label className="text-xs font-bold text-slate-600 flex items-center gap-1.5">
+                                        <MapPin className="w-3.5 h-3.5 text-slate-500" />
                                         Dirección de envío
                                     </label>
                                     <input
@@ -685,58 +694,58 @@ export default function StoreClient({
                                             if (submitError) setSubmitError(null);
                                         }}
                                         placeholder="Ej. Av. Corrientes 1234"
-                                        className="w-full px-3 py-2 text-sm bg-zinc-50 border border-zinc-200 rounded-xl focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 outline-none transition-all font-medium text-slate-900"
+                                        className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 outline-none transition-all font-medium text-slate-900"
                                     />
                                 </div>
                             )}
                         </div>
 
                         {/* Cart Items List */}
-                        <div className="flex-1 overflow-y-auto p-4 space-y-3 min-h-[180px] max-h-[42vh] lg:max-h-none">
+                        <div className="flex-1 overflow-y-auto p-4 space-y-2.5 min-h-[160px] max-h-[42vh] lg:max-h-none">
                             {cart.length === 0 ? (
-                                <div className="h-full py-10 flex flex-col items-center justify-center text-zinc-400 space-y-3 opacity-75">
-                                    <ShoppingBag className="w-14 h-14" />
-                                    <p className="font-medium text-base">Tu carrito está vacío</p>
+                                <div className="h-full py-10 flex flex-col items-center justify-center text-slate-400 space-y-2.5">
+                                    <ShoppingBag className="w-11 h-11 opacity-50" />
+                                    <p className="font-medium text-sm">Tu pedido está vacío</p>
                                 </div>
                             ) : (
                                 cart.map((item) => (
                                     <div
                                         key={item.id}
-                                        className="flex flex-col gap-2 p-3 bg-white rounded-xl border border-zinc-100 shadow-sm"
+                                        className="flex flex-col gap-2 p-3 bg-slate-50/70 rounded-2xl border border-slate-200/70"
                                     >
                                         <div className="flex justify-between items-start gap-2">
                                             <div className="min-w-0">
-                                                <p className="font-bold text-zinc-800 text-sm leading-snug line-clamp-2">
+                                                <p className="font-bold text-slate-900 text-sm leading-snug line-clamp-2">
                                                     {item.name}
                                                 </p>
-                                                <p className="text-zinc-500 text-xs font-mono font-medium mt-0.5">
+                                                <p className="text-slate-500 text-xs font-mono font-medium mt-0.5">
                                                     ${formatPrice(item.price)} c/u
                                                 </p>
                                             </div>
-                                            <span className="font-mono font-black text-slate-900 text-sm shrink-0">
+                                            <span className="font-mono font-bold text-slate-900 text-sm shrink-0 tabular-nums">
                                                 ${formatPrice(item.price * item.quantity)}
                                             </span>
                                         </div>
-                                        <div className="flex items-center justify-end mt-0.5">
-                                            <div className="flex items-center gap-2.5 bg-orange-50/50 border border-orange-200 rounded-full px-1.5 py-1 shadow-sm select-none">
+                                        <div className="flex items-center justify-end">
+                                            <div className="flex items-center gap-2 bg-orange-50/70 border border-orange-200 rounded-xl p-0.5 select-none">
                                                 <button
                                                     type="button"
                                                     aria-label={`Restar ${item.name}`}
                                                     onClick={() => removeFromCart(item.id)}
-                                                    className="w-8 h-8 flex items-center justify-center bg-white rounded-full text-orange-600 border border-orange-400 shadow-sm hover:bg-orange-50 active:scale-95 transition-transform touch-manipulation select-none"
+                                                    className="w-7 h-7 flex items-center justify-center bg-white rounded-lg text-orange-600 border border-orange-200 hover:bg-orange-50 active:scale-95 transition-transform touch-manipulation select-none cursor-pointer"
                                                 >
-                                                    <Minus className="w-4 h-4" />
+                                                    <Minus className="w-3.5 h-3.5" />
                                                 </button>
-                                                <span className="font-mono font-bold text-slate-900 text-sm min-w-[1.5rem] text-center">
+                                                <span className="font-mono font-bold text-slate-900 text-xs min-w-[1.25rem] text-center tabular-nums">
                                                     {item.quantity}
                                                 </span>
                                                 <button
                                                     type="button"
                                                     aria-label={`Sumar ${item.name}`}
                                                     onClick={() => addToCart(item)}
-                                                    className="w-8 h-8 flex items-center justify-center bg-orange-500 text-white rounded-full shadow-md shadow-orange-500/30 hover:bg-orange-600 active:scale-95 transition-transform touch-manipulation select-none"
+                                                    className="w-7 h-7 flex items-center justify-center bg-orange-500 text-white rounded-lg hover:bg-orange-600 active:scale-95 transition-transform touch-manipulation select-none cursor-pointer"
                                                 >
-                                                    <Plus className="w-4 h-4" />
+                                                    <Plus className="w-3.5 h-3.5" />
                                                 </button>
                                             </div>
                                         </div>
@@ -746,11 +755,11 @@ export default function StoreClient({
                         </div>
 
                         {/* Optional Note + Totals + Confirm Button */}
-                        <div className="p-5 bg-zinc-50 rounded-b-2xl border-t border-zinc-200 space-y-4">
+                        <div className="p-4 sm:p-5 bg-slate-50 border-t border-slate-200/80 space-y-3.5">
                             {isLoggedIn && cart.length > 0 && (
                                 <div className="space-y-1.5">
-                                    <label className="text-xs font-bold text-zinc-600 flex items-center gap-1.5">
-                                        <MessageSquare className="w-3.5 h-3.5 text-zinc-400" />
+                                    <label className="text-xs font-bold text-slate-600 flex items-center gap-1.5">
+                                        <MessageSquare className="w-3.5 h-3.5 text-slate-400" />
                                         Nota para el pedido (opcional)
                                     </label>
                                     <textarea
@@ -758,22 +767,22 @@ export default function StoreClient({
                                         onChange={(e) => setOrderNote(e.target.value)}
                                         rows={2}
                                         placeholder="Ej. Aclaración de horario, timbre, etc."
-                                        className="w-full px-3 py-2 text-sm bg-white border border-zinc-200 rounded-xl focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 outline-none resize-none transition-all font-medium text-slate-900 placeholder:text-zinc-400"
+                                        className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 outline-none resize-none transition-all font-medium text-slate-900 placeholder:text-slate-400"
                                     />
                                 </div>
                             )}
 
-                            <div className="space-y-2">
-                                <div className="flex justify-between text-xl font-black text-zinc-900">
-                                    <span>Total Final</span>
-                                    <span className="font-mono text-blue-700">
-                                        ${formatPrice(finalTotal)}
-                                    </span>
-                                </div>
+                            <div className="flex justify-between items-baseline">
+                                <span className="font-mono text-xs font-semibold uppercase tracking-widest text-slate-500">
+                                    Total Final
+                                </span>
+                                <span className="font-display text-2xl sm:text-3xl font-black text-slate-900 tabular-nums">
+                                    ${formatPrice(finalTotal)}
+                                </span>
                             </div>
 
                             {submitError && (
-                                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold flex items-start gap-2">
+                                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-start gap-2">
                                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                                     <span>{submitError}</span>
                                 </div>
@@ -783,7 +792,7 @@ export default function StoreClient({
                                 type="button"
                                 disabled={cart.length === 0 || isSubmitting}
                                 onClick={handleConfirmOrderClick}
-                                className="w-full py-4 bg-green-600 hover:bg-green-700 text-white rounded-xl font-black text-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-green-600/30 active:scale-[0.98] uppercase tracking-wider flex items-center justify-center gap-2 touch-manipulation select-none cursor-pointer"
+                                className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-base transition-all disabled:opacity-45 disabled:cursor-not-allowed shadow-md shadow-emerald-600/20 active:scale-[0.98] flex items-center justify-center gap-2 touch-manipulation select-none cursor-pointer"
                             >
                                 {isSubmitting ? (
                                     <>
@@ -842,18 +851,18 @@ export default function StoreClient({
                                     </p>
                                 </div>
 
-                                <div className="pt-4 flex gap-4">
+                                <div className="pt-4 flex gap-3">
                                     <button
                                         type="button"
                                         onClick={() => setSelectedProduct(null)}
-                                        className="flex-1 py-3.5 bg-zinc-100 text-zinc-700 font-bold rounded-xl hover:bg-zinc-200 transition-colors touch-manipulation"
+                                        className="flex-1 py-3 bg-slate-100 text-slate-700 font-bold rounded-xl hover:bg-slate-200 transition-colors touch-manipulation cursor-pointer"
                                     >
                                         Volver
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => addToCart(selectedProduct)}
-                                        className="flex-[2] py-3.5 bg-orange-500 hover:bg-orange-600 text-white font-bold rounded-xl shadow-lg shadow-orange-500/30 active:scale-[0.98] transition-all flex items-center justify-center gap-2 text-lg touch-manipulation"
+                                        className="flex-[2] py-3 bg-orange-500 hover:bg-orange-600 text-white font-bold rounded-xl shadow-md shadow-orange-500/25 active:scale-[0.98] transition-all flex items-center justify-center gap-2 text-base touch-manipulation cursor-pointer"
                                     >
                                         <ShoppingBag className="w-5 h-5" />
                                         Sumar al Pedido
@@ -985,20 +994,20 @@ export default function StoreClient({
                     <button
                         type="button"
                         onClick={scrollToCart}
-                        className="w-full bg-green-600 hover:bg-green-700 text-white rounded-2xl shadow-2xl shadow-green-900/20 p-4 flex items-center justify-between transition-all active:scale-[0.98] border border-green-500 touch-manipulation select-none"
+                        className="w-full bg-orange-500 hover:bg-orange-600 text-white rounded-2xl shadow-2xl shadow-orange-500/30 p-3.5 flex items-center justify-between transition-all active:scale-[0.98] border border-orange-400/50 touch-manipulation select-none cursor-pointer"
                     >
                         <div className="flex items-center gap-3">
-                            <div className="bg-white/20 px-3 py-1.5 rounded-xl font-black">
+                            <div className="bg-white text-orange-600 px-3 py-1 rounded-xl font-display font-black text-sm shadow-xs">
                                 {totalItemsCount} {totalItemsCount === 1 ? "ítem" : "ítems"}
                             </div>
-                            <span className="font-bold text-lg">Ver Pedido</span>
+                            <span className="font-display font-bold text-base">Ver Pedido</span>
                         </div>
-                        <div className="flex items-center gap-3">
-                            <span className="font-mono font-black text-xl tracking-tight">
+                        <div className="flex items-center gap-2.5">
+                            <span className="font-display font-black text-xl tracking-tight tabular-nums">
                                 ${formatPrice(finalTotal)}
                             </span>
                             <div className="bg-white/20 p-2 rounded-xl hidden sm:block">
-                                <ShoppingBag className="w-5 h-5" />
+                                <ShoppingBag className="w-4.5 h-4.5 text-white" />
                             </div>
                         </div>
                     </button>

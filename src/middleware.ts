@@ -1,18 +1,25 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { jwtVerify } from "jose";
-
-const JWT_SECRET = new TextEncoder().encode(
-    process.env.JWT_SECRET || "default_secret_key_change_me_in_production"
-);
+import { getJwtSecret } from "@/lib/jwt-secret";
 
 const PUBLIC_PATHS = new Set(["/login", "/admin/login"]);
 
 async function verifySessionToken(token: string) {
-    const { payload } = await jwtVerify(token, JWT_SECRET, {
+    const { payload } = await jwtVerify(token, getJwtSecret(), {
         algorithms: ["HS256"],
     });
     return payload;
+}
+
+function buildLoginRedirect(request: NextRequest, loginPath: "/login" | "/admin/login") {
+    const { pathname, search } = request.nextUrl;
+    const loginUrl = new URL(loginPath, request.url);
+    const fullTarget = `${pathname}${search}`;
+    if (pathname !== "/" && pathname !== "/admin" && !PUBLIC_PATHS.has(pathname)) {
+        loginUrl.searchParams.set("next", fullTarget);
+    }
+    return NextResponse.redirect(loginUrl);
 }
 
 export async function middleware(request: NextRequest) {
@@ -60,7 +67,7 @@ export async function middleware(request: NextRequest) {
     // 3. Admin routes: require authenticated ADMIN
     if (pathname.startsWith("/admin")) {
         if (!session) {
-            return NextResponse.redirect(new URL("/admin/login", request.url));
+            return buildLoginRedirect(request, "/admin/login");
         }
 
         try {
@@ -70,7 +77,7 @@ export async function middleware(request: NextRequest) {
             }
             return NextResponse.next();
         } catch {
-            const res = NextResponse.redirect(new URL("/admin/login", request.url));
+            const res = buildLoginRedirect(request, "/admin/login");
             res.cookies.delete("session");
             return res;
         }
@@ -78,14 +85,14 @@ export async function middleware(request: NextRequest) {
 
     // 4. All other routes (/, /store/*, /orders/*, /profile, etc.): require valid session
     if (!session) {
-        return NextResponse.redirect(new URL("/login", request.url));
+        return buildLoginRedirect(request, "/login");
     }
 
     try {
         await verifySessionToken(session);
         return NextResponse.next();
     } catch {
-        const res = NextResponse.redirect(new URL("/login", request.url));
+        const res = buildLoginRedirect(request, "/login");
         res.cookies.delete("session");
         return res;
     }
@@ -95,8 +102,8 @@ export const config = {
     matcher: [
         /*
          * Protect every path across the domain except Next.js internals
-         * and static public assets (favicon, images, pdf worker, etc.).
+         * and static public assets (favicon, manifest, SW, offline fallback, images, etc.).
          */
-        "/((?!_next/static|_next/image|favicon\\.ico|manifest\\.webmanifest|sw\\.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|mjs)$).*)",
+        "/((?!_next/static|_next/image|favicon\\.ico|manifest\\.webmanifest|sw\\.js|offline\\.html|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|mjs)$).*)",
     ],
 };

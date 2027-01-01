@@ -309,9 +309,9 @@ export function CustomerOrderDetail({
                     <button
                         type="button"
                         onClick={handleStartEditing}
-                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold shadow-sm transition-all hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
+                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-bold shadow-sm shadow-orange-500/25 transition-all hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
                     >
-                        <Pencil className="w-4 h-4 text-amber-400" />
+                        <Pencil className="w-4 h-4" />
                         Modificar pedido
                     </button>
                 )}
@@ -395,14 +395,14 @@ export function CustomerOrderDetail({
                     </div>
 
                     {/* Big Prominent Total Box */}
-                    <div className="md:text-right bg-slate-950 text-white rounded-2xl p-5 sm:p-6 md:min-w-[230px] shadow-md">
-                        <p className="font-mono text-[11px] font-semibold uppercase tracking-widest text-slate-400 mb-1">
+                    <div className="md:text-right bg-gradient-to-br from-orange-500 to-orange-600 text-white rounded-2xl p-5 sm:p-6 md:min-w-[230px] shadow-md shadow-orange-500/25">
+                        <p className="font-mono text-[11px] font-semibold uppercase tracking-widest text-orange-100 mb-1">
                             {isEditing ? "Nuevo total" : "Total del pedido"}
                         </p>
                         <p className="font-display text-4xl sm:text-5xl font-black tracking-tight tabular-nums">
                             ${formatPrice(activeTotal)}
                         </p>
-                        <p className="text-xs font-medium text-slate-400 mt-1.5">
+                        <p className="text-xs font-medium text-orange-100 mt-1.5">
                             {activeItems.length}{" "}
                             {activeItems.length === 1 ? "producto" : "productos"} · {totalUnits}{" "}
                             {totalUnits === 1 ? "unidad" : "unidades"}
@@ -431,7 +431,7 @@ export function CustomerOrderDetail({
                                                 isDone
                                                     ? order.status === "COMPLETED"
                                                         ? "bg-emerald-500"
-                                                        : "bg-slate-900"
+                                                        : "bg-orange-500"
                                                     : "bg-slate-200"
                                             }`}
                                         />
@@ -441,7 +441,7 @@ export function CustomerOrderDetail({
                                                     className={`w-3.5 h-3.5 shrink-0 ${
                                                         order.status === "COMPLETED"
                                                             ? "text-emerald-600"
-                                                            : "text-slate-900"
+                                                            : "text-orange-600"
                                                     }`}
                                                 />
                                             ) : (
@@ -531,7 +531,7 @@ export function CustomerOrderDetail({
                                     onClick={() => setDraftDelivery("pickup")}
                                     className={`px-3 py-2.5 rounded-xl border text-sm font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                                         draftDelivery === "pickup"
-                                            ? "bg-slate-900 text-white border-slate-900 shadow-xs"
+                                            ? "bg-orange-500 text-white border-orange-500 shadow-xs"
                                             : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
                                     }`}
                                 >
@@ -543,7 +543,7 @@ export function CustomerOrderDetail({
                                     onClick={() => setDraftDelivery("delivery")}
                                     className={`px-3 py-2.5 rounded-xl border text-sm font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                                         draftDelivery === "delivery"
-                                            ? "bg-slate-900 text-white border-slate-900 shadow-xs"
+                                            ? "bg-orange-500 text-white border-orange-500 shadow-xs"
                                             : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
                                     }`}
                                 >
@@ -637,9 +637,9 @@ export function CustomerOrderDetail({
                             <button
                                 type="button"
                                 onClick={() => setIsAddModalOpen(true)}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold shadow-xs transition-all cursor-pointer"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-bold shadow-xs transition-all cursor-pointer"
                             >
-                                <Plus className="w-4 h-4 text-amber-400" />
+                                <Plus className="w-4 h-4" />
                                 Agregar producto
                             </button>
                         )}
@@ -669,7 +669,7 @@ export function CustomerOrderDetail({
                                     )}
 
                                     {!isEditing && (
-                                        <div className="bg-slate-900 text-white font-display font-black px-3.5 py-2 rounded-xl text-lg sm:text-xl tabular-nums shrink-0 min-w-[3.25rem] text-center">
+                                        <div className="bg-orange-50 text-orange-700 border border-orange-200 font-display font-black px-3.5 py-2 rounded-xl text-lg sm:text-xl tabular-nums shrink-0 min-w-[3.25rem] text-center">
                                             {item.quantity}×
                                         </div>
                                     )}
@@ -790,7 +790,7 @@ export function CustomerOrderDetail({
                                 type="button"
                                 onClick={handleSave}
                                 disabled={isPending}
-                                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold shadow-sm transition-all cursor-pointer disabled:opacity-60"
+                                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-bold shadow-sm shadow-orange-500/25 transition-all cursor-pointer disabled:opacity-60"
                             >
                                 {isPending ? (
                                     <>
@@ -799,7 +799,7 @@ export function CustomerOrderDetail({
                                     </>
                                 ) : (
                                     <>
-                                        <Check className="w-4 h-4 text-amber-400" />
+                                        <Check className="w-4 h-4" />
                                         Guardar cambios
                                     </>
                                 )}
@@ -903,7 +903,7 @@ export function CustomerOrderDetail({
                                                 className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                                                     inOrder
                                                         ? "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
-                                                        : "bg-slate-900 text-white hover:bg-slate-800"
+                                                        : "bg-orange-500 text-white hover:bg-orange-600"
                                                 }`}
                                             >
                                                 <Plus className="w-4 h-4" />
@@ -920,7 +920,7 @@ export function CustomerOrderDetail({
                             <button
                                 type="button"
                                 onClick={() => setIsAddModalOpen(false)}
-                                className="px-5 py-2 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-800 cursor-pointer"
+                                className="px-5 py-2 rounded-xl bg-orange-500 text-white text-sm font-bold hover:bg-orange-600 cursor-pointer"
                             >
                                 Listo
                             </button>
