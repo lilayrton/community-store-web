@@ -49,18 +49,26 @@ jobs:
           python3 - <<'PY'
           import base64, json, os, urllib.request
 
+          url = os.environ.get("GDRIVE_WEBHOOK_URL", "").strip()
+          secret = os.environ.get("GDRIVE_WEBHOOK_SECRET", "").strip()
+          if not url or not secret:
+              print("Skipping Google Drive upload (secrets not configured).")
+              raise SystemExit(0)
+
           filename = os.environ["BACKUP_FILE"]
           with open(filename, "rb") as f:
               b64 = base64.b64encode(f.read()).decode("ascii")
 
           payload = json.dumps({
               "secret": os.environ["GDRIVE_WEBHOOK_SECRET"],
+              "secret": secret,
               "filename": filename,
               "contentBase64": b64,
           }).encode("utf-8")
 
           req = urllib.request.Request(
               os.environ["GDRIVE_WEBHOOK_URL"],
+              url,
               data=payload,
               headers={"Content-Type": "application/json"},
               method="POST",
