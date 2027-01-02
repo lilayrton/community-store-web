@@ -41,7 +41,6 @@ jobs:
           retention-days: 90
 
       - name: Upload backup to Google Drive (2 TB Google One)
-        if: ${{ secrets.GDRIVE_WEBHOOK_URL != '' && secrets.GDRIVE_WEBHOOK_SECRET != '' }}
         env:
           GDRIVE_WEBHOOK_URL: ${{ secrets.GDRIVE_WEBHOOK_URL }}
           GDRIVE_WEBHOOK_SECRET: ${{ secrets.GDRIVE_WEBHOOK_SECRET }}
@@ -60,14 +59,12 @@ jobs:
               b64 = base64.b64encode(f.read()).decode("ascii")
 
           payload = json.dumps({
-              "secret": os.environ["GDRIVE_WEBHOOK_SECRET"],
               "secret": secret,
               "filename": filename,
               "contentBase64": b64,
           }).encode("utf-8")
 
           req = urllib.request.Request(
-              os.environ["GDRIVE_WEBHOOK_URL"],
               url,
               data=payload,
               headers={"Content-Type": "application/json"},
