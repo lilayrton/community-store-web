@@ -27,7 +27,23 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: "Archivo inválido" }, { status: 400 });
         }
 
-        const contentType = file.type || "image/webp";
+        const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
+        if (file.size <= 0 || file.size > MAX_IMAGE_BYTES) {
+            return NextResponse.json(
+                { error: "La imagen debe pesar menos de 5 MB" },
+                { status: 400 }
+            );
+        }
+
+        const ALLOWED_TYPES = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp"]);
+        const contentType = (file.type || "").toLowerCase();
+        if (!ALLOWED_TYPES.has(contentType)) {
+            return NextResponse.json(
+                { error: "Formato no permitido. Usá JPG, PNG o WebP." },
+                { status: 400 }
+            );
+        }
+
         const ext = contentType.includes("png")
             ? "png"
             : contentType.includes("jpeg") || contentType.includes("jpg")

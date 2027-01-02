@@ -6,6 +6,11 @@ import {
     getStockUnitShortLabel,
 } from "../lib/stock-utils.ts";
 import { getJwtSecret } from "../lib/jwt-secret.ts";
+import {
+    checkLoginRateLimit,
+    recordFailedLogin,
+    clearLoginRateLimit,
+} from "../lib/rate-limit.ts";
 
 test("isFractionPackage detects Fracción regardless of case or accents", () => {
     assert.equal(isFractionPackage("Fraccion"), true);
@@ -70,4 +75,22 @@ test("getJwtSecret uses JWT_SECRET when set", () => {
     assert.ok(secret.length > 0);
     if (prev === undefined) delete process.env.JWT_SECRET;
     else process.env.JWT_SECRET = prev;
+});
+
+test("login rate limiter blocks after max attempts and resets on clear", () => {
+    const key = "127.0.0.1:test@example.com";
+    clearLoginRateLimit(key);
+
+    assert.equal(checkLoginRateLimit(key, 3).allowed, true);
+    recordFailedLogin(key);
+    recordFailedLogin(key);
+    assert.equal(checkLoginRateLimit(key, 3).allowed, true);
+
+    recordFailedLogin(key);
+    const blocked = checkLoginRateLimit(key, 3);
+    assert.equal(blocked.allowed, false);
+    assert.ok(blocked.retryAfterMinutes >= 1);
+
+    clearLoginRateLimit(key);
+    assert.equal(checkLoginRateLimit(key, 3).allowed, true);
 });

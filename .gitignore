@@ -58,3 +58,5 @@ next-env.d.ts
 /patch_*.js
 /patch_*.py
 /listas/
+*.sql
+*.sql.gz

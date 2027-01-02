@@ -3,8 +3,13 @@
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { SignJWT } from "jose";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { getJwtSecret } from "@/lib/jwt-secret";
+import {
+    checkLoginRateLimit,
+    recordFailedLogin,
+    clearLoginRateLimit,
+} from "@/lib/rate-limit";
 
 export async function login(formData: FormData) {
     const rawIdentifier = (formData.get("username") as string) || (formData.get("email") as string) || "";
@@ -13,6 +18,21 @@ export async function login(formData: FormData) {
 
     if (!identifier || !password) {
         return { success: false, error: "Ingresá tu email o usuario y contraseña." };
+    }
+
+    const reqHeaders = await headers();
+    const ip =
+        reqHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+        reqHeaders.get("x-real-ip") ||
+        "unknown";
+    const rateLimitKey = `${ip}:${identifier.toLowerCase()}`;
+
+    const rateCheck = checkLoginRateLimit(rateLimitKey);
+    if (!rateCheck.allowed) {
+        return {
+            success: false,
+            error: `Demasiados intentos fallidos. Probá de nuevo en ${rateCheck.retryAfterMinutes} min.`,
+        };
     }
 
     try {
@@ -27,6 +47,7 @@ export async function login(formData: FormData) {
         });
 
         if (!user) {
+            recordFailedLogin(rateLimitKey);
             return { success: false, error: "Credenciales inválidas" };
         }
 
@@ -35,8 +56,11 @@ export async function login(formData: FormData) {
         const isValid = await bcrypt.compare(password, normalizedHash);
 
         if (!isValid) {
+            recordFailedLogin(rateLimitKey);
             return { success: false, error: "Credenciales inválidas" };
         }
+
+        clearLoginRateLimit(rateLimitKey);
 
         // 3. Generate Session Token (JWT)
         const token = await new SignJWT({
