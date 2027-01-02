@@ -4,6 +4,7 @@ import fs from "fs";
 import path from "path";
 import { prisma } from "@/lib/prisma";
 import { CatalogProduct } from "./catalog-actions";
+import { requireAdmin } from "@/lib/session";
 
 function normalizeName(value: string): string {
     return value
@@ -119,6 +120,7 @@ function parsePackageInfo(description: string): {
 
 export async function listCsvFilesInListas(): Promise<string[]> {
     try {
+        await requireAdmin();
         const dir = path.join(process.cwd(), "listas");
         if (!fs.existsSync(dir)) return [];
         const files = fs
@@ -137,6 +139,7 @@ export async function importMenuCsvContent(csvText: string): Promise<{
     matchedCount: number;
     newCount: number;
 }> {
+    await requireAdmin();
     const rawRows = parseDelimitedCSV(csvText);
     if (rawRows.length === 0) {
         return { products: [], matchedCount: 0, newCount: 0 };
@@ -235,6 +238,7 @@ export async function importMenuCsvContent(csvText: string): Promise<{
 }
 
 export async function importMenuCsvFromListas(filename: string) {
+    await requireAdmin();
     // Prevent directory traversal
     const safeName = path.basename(filename);
     const filePath = path.join(process.cwd(), "listas", safeName);

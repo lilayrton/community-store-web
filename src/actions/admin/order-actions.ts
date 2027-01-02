@@ -1,7 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { getCurrentUser } from "@/lib/session";
+import { getCurrentUser, requireAdmin } from "@/lib/session";
 import { revalidatePath } from "next/cache";
 import { getStockUnitsForOrderItem } from "@/lib/stock-utils";
 
@@ -215,6 +215,7 @@ export async function createAdminOrder(payload: {
 
 export async function getProductsForOrder(query: string) {
     try {
+        await requireAdmin();
         const products = await prisma.product.findMany({
             where: {
                 isArchived: false,
@@ -242,6 +243,7 @@ export async function getProductsForOrder(query: string) {
 
 export async function updateOrderItemQuantity(orderId: string, itemId: string, newQuantity: number) {
     try {
+        await requireAdmin();
         if (newQuantity < 1) {
             return { success: false, error: "La cantidad no puede ser menor a 1" };
         }
@@ -311,6 +313,7 @@ export async function updateOrderItemQuantity(orderId: string, itemId: string, n
 
 export async function removeOrderItem(orderId: string, itemId: string) {
     try {
+        await requireAdmin();
         await prisma.$transaction(async (tx) => {
             const item = await tx.orderItem.findUnique({
                 where: { id: itemId },
@@ -369,6 +372,7 @@ export async function removeOrderItem(orderId: string, itemId: string) {
 
 export async function addOrderItemToOrder(orderId: string, productId: string, quantity: number) {
     try {
+        await requireAdmin();
         if (quantity < 1) {
             return { success: false, error: "La cantidad no puede ser menor a 1" };
         }

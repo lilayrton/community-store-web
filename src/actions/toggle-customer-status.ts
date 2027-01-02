@@ -2,8 +2,14 @@
 
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
+import { requireAdmin } from "@/lib/session";
 
 export async function toggleCustomerStatus(id: string, isActive: boolean) {
+    try {
+        await requireAdmin();
+    } catch {
+        return { success: false, message: "No autorizado" };
+    }
     if (!id) {
         return { success: false, message: "ID is required" };
     }

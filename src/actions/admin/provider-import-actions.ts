@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { CatalogProduct } from "./catalog-actions";
+import { requireAdmin } from "@/lib/session";
 
 export interface ProviderSummaryItem {
     provider: string;
@@ -21,6 +22,7 @@ export interface ProviderSnapshotOption {
 
 export async function getAvailableProvidersSummary(): Promise<ProviderSummaryItem[]> {
     try {
+        await requireAdmin();
         const [groupedProducts, groupedSnapshots] = await Promise.all([
             prisma.product.groupBy({
                 by: ["provider"],
@@ -61,6 +63,7 @@ export async function getProviderImportOptions(provider: string): Promise<{
     allProducts: CatalogProduct[];
 }> {
     try {
+        await requireAdmin();
         const [snapshots, products] = await Promise.all([
             prisma.providerCatalogSnapshot.findMany({
                 where: { provider },

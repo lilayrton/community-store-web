@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import bcrypt from 'bcryptjs';
 import { revalidatePath } from "next/cache";
+import { requireAdmin } from "@/lib/session";
 
 export async function updateCustomer(formData: {
     id: string;
@@ -14,6 +15,11 @@ export async function updateCustomer(formData: {
     password?: string;
     confirmPassword?: string;
 }) {
+    try {
+        await requireAdmin();
+    } catch {
+        return { success: false, message: "No autorizado" };
+    }
     const { id, firstName, lastName, email, phone, address, password, confirmPassword } = formData;
 
     // Basic validation

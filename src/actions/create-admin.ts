@@ -2,29 +2,14 @@
 
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
-import { cookies } from "next/headers";
-import { jwtVerify } from "jose";
-
-const JWT_SECRET = new TextEncoder().encode(
-    process.env.JWT_SECRET || "default_secret_key_change_me_in_production"
-);
+import { requireAdmin } from "@/lib/session";
 
 export async function createAdminUser(data: FormData) {
     // 1. Security Check: Ensure caller is an Admin
-    const cookieStore = await cookies();
-    const session = cookieStore.get('session')?.value;
-
-    if (!session) {
-        return { success: false, error: "No autorizado" };
-    }
-
     try {
-        const { payload } = await jwtVerify(session, JWT_SECRET);
-        if (payload.role !== 'ADMIN') {
-            return { success: false, error: "No tienes permisos de administrador" };
-        }
-    } catch (e) {
-        return { success: false, error: "Sesión inválida" };
+        await requireAdmin();
+    } catch {
+        return { success: false, error: "No autorizado" };
     }
 
     // 2. Extract Data

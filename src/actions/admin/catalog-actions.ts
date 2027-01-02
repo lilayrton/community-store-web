@@ -1,6 +1,7 @@
 'use server';
 
 import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/session";
 import { subWeeks } from "date-fns";
 import fs from 'fs';
 import path from 'path';
@@ -22,6 +23,7 @@ export type CatalogProduct = {
 };
 
 export async function getInventoryProducts(limit = 100): Promise<CatalogProduct[]> {
+    await requireAdmin();
     try {
         const products = await prisma.product.findMany({
             where: { isArchived: false },
@@ -51,6 +53,7 @@ export async function getInventoryProducts(limit = 100): Promise<CatalogProduct[
 }
 
 export async function getRecentCycles(limit = 5) {
+    await requireAdmin();
     try {
         const cycles = await prisma.communityCycle.findMany({
             where: { status: 'CLOSED' },
@@ -65,6 +68,7 @@ export async function getRecentCycles(limit = 5) {
 }
 
 export async function getQuinteroProducts(): Promise<CatalogProduct[]> {
+    await requireAdmin();
     try {
         const products = await prisma.product.findMany({
             where: { isStockTracked: true, isArchived: false },
@@ -92,6 +96,7 @@ export async function getQuinteroProducts(): Promise<CatalogProduct[]> {
 }
 
 export async function searchInventoryProducts(query: string): Promise<CatalogProduct[]> {
+    await requireAdmin();
     try {
         console.log("Searching inventory for:", query);
         const products = await prisma.product.findMany({
@@ -125,6 +130,7 @@ export async function searchInventoryProducts(query: string): Promise<CatalogPro
 }
 
 export async function searchUntrackedProducts(query: string): Promise<CatalogProduct[]> {
+    await requireAdmin();
     try {
         console.log("Searching untracked products for:", query);
         const products = await prisma.product.findMany({
@@ -157,6 +163,7 @@ export async function searchUntrackedProducts(query: string): Promise<CatalogPro
 }
 
 export async function getUntrackedProducts(limit = 100): Promise<CatalogProduct[]> {
+    await requireAdmin();
     try {
         const products = await prisma.product.findMany({
             where: {
@@ -187,6 +194,7 @@ export async function getUntrackedProducts(limit = 100): Promise<CatalogProduct[
 }
 
 export async function updateProductStock(id: string, newStock: number) {
+    await requireAdmin();
     try {
         await prisma.product.update({
             where: { id },
@@ -207,6 +215,7 @@ export type InventoryChange = {
 };
 
 export async function batchUpdateInventory(changes: InventoryChange[], username: string = "Admin") {
+    await requireAdmin();
     try {
         await prisma.$transaction(async (tx) => {
             for (const change of changes) {
@@ -243,6 +252,7 @@ export async function batchUpdateInventory(changes: InventoryChange[], username:
 }
 
 export async function getStockHistory(limit = 50) {
+    await requireAdmin();
     try {
         const logs = await prisma.stockLog.findMany({
             orderBy: { createdAt: 'desc' },
@@ -256,6 +266,7 @@ export async function getStockHistory(limit = 50) {
 }
 
 export async function toggleStockTracking(id: string, isTracked: boolean) {
+    await requireAdmin();
     try {
         await prisma.product.update({
             where: { id },
@@ -268,6 +279,7 @@ export async function toggleStockTracking(id: string, isTracked: boolean) {
 }
 
 export async function getProductsFromCycle(cyclesAgo: number): Promise<CatalogProduct[]> {
+    await requireAdmin();
     try {
         console.log(`[Catalog] Requesting products from ${cyclesAgo} cycles ago.`);
 
@@ -342,6 +354,7 @@ export async function getProductsFromCycle(cyclesAgo: number): Promise<CatalogPr
 }
 
 export async function publishCatalog(products: CatalogProduct[]) {
+    await requireAdmin();
     try {
         console.log(`[Catalog] Publishing ${products.length} products...`);
 
@@ -434,6 +447,7 @@ export async function publishCatalog(products: CatalogProduct[]) {
 }
 
 export async function searchProducts(query: string): Promise<CatalogProduct[]> {
+    await requireAdmin();
     try {
         const whereClause = query && query.trim().length > 0 ? { name: { contains: query } } : {};
 
@@ -464,6 +478,7 @@ export async function searchProducts(query: string): Promise<CatalogProduct[]> {
 }
 
 export async function createInventoryProducts(products: Partial<CatalogProduct>[]) {
+    await requireAdmin();
     try {
         console.log(`[Inventory] Creating ${products.length} products...`);
 
@@ -543,6 +558,7 @@ export async function createInventoryProducts(products: Partial<CatalogProduct>[
 }
 
 export async function getAllSystemProducts(query: string = "", page: number = 1, limit: number = 100) {
+    await requireAdmin();
     try {
         const whereClause: any = {};
         
@@ -588,6 +604,7 @@ export async function getAllSystemProducts(query: string = "", page: number = 1,
 }
 
 export async function toggleProductActiveStatus(id: string, isActive: boolean) {
+    await requireAdmin();
     try {
         await prisma.product.update({
             where: { id },
@@ -601,6 +618,7 @@ export async function toggleProductActiveStatus(id: string, isActive: boolean) {
 }
 
 export async function updateProductDetails(id: string, data: Partial<CatalogProduct>) {
+    await requireAdmin();
     try {
         const updateData: any = {
             ...(data.name && { name: data.name }),
@@ -654,6 +672,7 @@ export async function updateProductDetails(id: string, data: Partial<CatalogProd
     }
 }
 export async function getComu3Products(): Promise<CatalogProduct[]> {
+    await requireAdmin();
     try {
         console.log("[Import] Fetching COMU3 products from database...");
         const products = await prisma.product.findMany({
@@ -689,6 +708,7 @@ export async function getComu3Products(): Promise<CatalogProduct[]> {
 }
 
 export async function saveCatalogDraft(products: CatalogProduct[]) {
+    await requireAdmin();
     try {
         await prisma.catalogDraft.upsert({
             where: { id: 'default' },
@@ -709,6 +729,7 @@ export async function saveCatalogDraft(products: CatalogProduct[]) {
 }
 
 export async function getCatalogDraft(): Promise<CatalogProduct[] | null> {
+    await requireAdmin();
     try {
         const draft = await prisma.catalogDraft.findUnique({
             where: { id: 'default' }
@@ -722,6 +743,7 @@ export async function getCatalogDraft(): Promise<CatalogProduct[] | null> {
 }
 
 export async function clearCatalogDraft() {
+    await requireAdmin();
     try {
         await prisma.catalogDraft.delete({
             where: { id: 'default' }
@@ -732,6 +754,7 @@ export async function clearCatalogDraft() {
         return { success: false, error };
     }
 }export async function getActiveCatalogProducts(): Promise<CatalogProduct[]> {
+    await requireAdmin();
     try {
         const products = await prisma.product.findMany({
             where: {

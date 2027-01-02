@@ -3,9 +3,11 @@
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { getStockUnitsForOrderItem } from "@/lib/stock-utils";
+import { requireAdmin } from "@/lib/session";
 
 export async function deleteOrder(orderId: string) {
     try {
+        await requireAdmin();
         await prisma.$transaction(async (tx) => {
             // 1. Fetch Order with Items
             const order = await tx.order.findUnique({

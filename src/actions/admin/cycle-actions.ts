@@ -3,8 +3,14 @@
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { captureCycleSnapshots } from "./cycle-snapshots";
+import { requireAdmin } from "@/lib/session";
 
 export async function openCycle(name: string) {
+    try {
+        await requireAdmin();
+    } catch {
+        return { success: false, error: "No autorizado" };
+    }
     if (!name) {
         return { success: false, error: "El nombre es obligatorio" };
     }
@@ -51,6 +57,7 @@ export async function openCycle(name: string) {
 
 export async function closeCycle(id: string) {
     try {
+        await requireAdmin();
         await prisma.communityCycle.update({
             where: { id },
             data: { 
@@ -74,6 +81,7 @@ export async function closeCycle(id: string) {
 
 export async function reopenCycle(id: string) {
     try {
+        await requireAdmin();
         await prisma.communityCycle.update({
             where: { id },
             data: { 
@@ -105,6 +113,7 @@ export async function getActiveCycle() {
 
 export async function getPastCycles(take = 10) {
     try {
+        await requireAdmin();
         return await prisma.communityCycle.findMany({
             where: { status: "CLOSED" },
             orderBy: { createdAt: "desc" },
@@ -118,6 +127,7 @@ export async function getPastCycles(take = 10) {
 
 export async function getCatalogReadySummary() {
     try {
+        await requireAdmin();
         const agg = await prisma.product.aggregate({
             where: { isArchived: false },
             _count: { id: true },

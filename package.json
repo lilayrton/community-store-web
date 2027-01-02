@@ -9,6 +9,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --experimental-strip-types --test src/__tests__/*.test.ts",
+    "smoke": "node --env-file=.env scripts/smoke-test.mjs",
     "db:studio": "prisma studio"
   },
   "dependencies": {

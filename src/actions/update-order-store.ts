@@ -2,8 +2,14 @@
 
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
+import { requireAdmin } from "@/lib/session";
 
 export async function updateOrderStore(orderId: string, newStore: string) {
+    try {
+        await requireAdmin();
+    } catch {
+        return { success: false, error: "No autorizado" };
+    }
     if (!orderId || !newStore) {
         return { success: false, error: "Faltan datos obligatorios" };
     }

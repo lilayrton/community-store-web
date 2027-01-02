@@ -2,8 +2,14 @@
 
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
+import { requireAdmin } from "@/lib/session";
 
 export async function createUser(data: FormData) {
+    try {
+        await requireAdmin();
+    } catch {
+        return { success: false, error: "No autorizado" };
+    }
     const name = data.get("name") as string;
     const email = data.get("email") as string;
     const password = data.get("password") as string;

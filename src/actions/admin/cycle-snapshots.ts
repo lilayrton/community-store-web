@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { getDashboardStats } from "@/actions/get-dashboard-stats";
+import { requireAdmin } from "@/lib/session";
 
 /**
  * Captures and persists frozen analytics snapshots for a given cycle
@@ -9,6 +10,7 @@ import { getDashboardStats } from "@/actions/get-dashboard-stats";
  */
 export async function captureCycleSnapshots(cycleId: string) {
     try {
+        await requireAdmin();
         const cycle = await prisma.communityCycle.findUnique({
             where: { id: cycleId },
         });
@@ -94,6 +96,7 @@ export async function captureCycleSnapshots(cycleId: string) {
 
 export async function getCycleSnapshots(store = "all") {
     try {
+        await requireAdmin();
         const snapshots = await prisma.cycleSnapshot.findMany({
             where: { store },
             include: {

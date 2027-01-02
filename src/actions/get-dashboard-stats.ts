@@ -1,9 +1,11 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/session";
 
 export async function getDashboardStats(store?: string, targetCycleId?: string) {
     try {
+        await requireAdmin();
         const storeWhere: any = store ? { store } : {};
 
         // Wave 1: Resolve cycle (1-2 fast queries)
